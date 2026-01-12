@@ -110,7 +110,6 @@ class StateHandler {
         })
         // return false;
         return todosMovimientos.includes;
-
     }
 
     posiblesMovimientos(siguientesMovimientos) {
@@ -152,10 +151,10 @@ class StateHandler {
         if (movimientosBlancas.includes(casilla.srcElement.id)) { //Movimiento válido
             this.move(selectedPiece, casilla.srcElement.id, casilla.srcElement.style.backgroundImage);
 
-            if (this.datosJaque().length > 0) {
-                estadoActual = this.jaque;
-                return;
-            }
+            // if (this.datosJaque().length > 0) {
+            //     estadoActual = this.jaque;
+            //     return;
+            // }
 
             estadoActual = this.turnoRival;
 
