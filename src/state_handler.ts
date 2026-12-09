@@ -4,7 +4,6 @@ import GameState from "./game_state";
 import { getBoardSquares, getEventSquare, getPieceOwner, getPieceType, getSquare, requireSquare } from "./dom";
 
 export default class StateHandler {
-    location: Record<Pieza, string[]>;
     images : Record<Pieza, string>;
     jugador: Jugador;
     miTurno: Estado;
@@ -35,16 +34,6 @@ export default class StateHandler {
 
 
         if (jugador === jugadores.blancas) {
-            this.location = {
-                "Torre": ["a1", "h1"],
-                "Caballo": ["b1", "g1"],
-                "Alfil": ["c1", "f1"],
-                "Rey": ["e1",],
-                "Reina": ["d1"],
-                "Peon": ["a2", "b2", "c2", "d2", "e2", "f2", "g2", "h2"]
-                // "Torre": ["a8", "h8"]
-            }
-
             this.images = {
                 "Torre": "White R.ico",
                 "Caballo": "White N.ico",
@@ -55,15 +44,6 @@ export default class StateHandler {
             }
         }
         else {
-            this.location = {
-                "Torre": ["a8", "h8"],
-                "Caballo": ["b8", "g8"],
-                "Alfil": ["c8", "f8"],
-                "Rey": ["e8",],
-                "Reina": ["d8"],
-                "Peon": ["a7", "b7", "c7", "d7", "e7", "f7", "g7", "h7"]
-            };
-
             this.images = {
                 "Torre": "Black R.ico",
                 "Caballo": "Black N.ico",
@@ -76,20 +56,13 @@ export default class StateHandler {
 
     }
     setPieces(): void {
-
-
-        (Object.keys(this.location) as Pieza[]).forEach((pieza) => {
-            this.location[pieza].forEach(ubicacion => {
-                const square = requireSquare(ubicacion);
-                square.style.backgroundImage = 'url("' + 'img/' + this.images[pieza] + '")';
-                square.style.backgroundSize = "contain";
-                square.setAttribute("data-pieza", pieza);
-                square.setAttribute("data-jugador", String(this.jugador));
-
-            });
+        GameState.tablero.piezasDe(this.jugador).forEach(({ casilla, pieza }) => {
+            const square = requireSquare(casilla);
+            square.style.backgroundImage = 'url("' + 'img/' + this.images[pieza.tipo] + '")';
+            square.style.backgroundSize = "contain";
+            square.setAttribute("data-pieza", pieza.tipo);
+            square.setAttribute("data-jugador", String(pieza.jugador));
         });
-
-
     }
 
     datosJaque(): boolean {
@@ -221,17 +194,16 @@ export default class StateHandler {
     move(from: string, to: string): void {
         let casilla: HTMLElement;
         let image: string;
-        let pieza: Pieza | null;
-        let jugador: Jugador | null;
 
+        const piezaEnTablero = GameState.tablero.get(from);
+        if (!piezaEnTablero) {
+            return;
+        }
+
+        const { tipo: pieza, jugador } = piezaEnTablero;
 
         casilla = requireSquare(from);
         image = casilla.style.backgroundImage;
-        pieza = getPieceType(casilla);
-        jugador = getPieceOwner(casilla);
-        if (!pieza || jugador === null) {
-            return;
-        }
 
         casilla.removeAttribute("data-pieza");
         casilla.removeAttribute("data-jugador");
@@ -259,6 +231,8 @@ export default class StateHandler {
 
             }
         }
+
+        GameState.tablero.mover(from, to);
     }
 
 }

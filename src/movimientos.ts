@@ -1,14 +1,20 @@
-import { columnas, estados, filas, jugadores, isPieza, type Casilla, type Jugador, type Pieza } from "./domain/types";
-import { getBoardSquares, getPieceOwner, getSquare } from "./dom";
+import { columnas, estados, filas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import type Board from "./board";
 import GameState from "./game_state";
 
 export default class Movimientos {
     jugador: Jugador;
     rival: Jugador;
+    private tableroPropio?: Board;
 
-    constructor(jugador: Jugador) {
+    constructor(jugador: Jugador, tablero?: Board) {
         this.jugador = jugador;
         this.rival = jugador === jugadores.blancas ? jugadores.negras : jugadores.blancas;
+        this.tableroPropio = tablero;
+    }
+
+    private get tablero(): Board {
+        return this.tableroPropio ?? GameState.tablero;
     }
 
     obtenerMovimientos(tipo: Pieza, casilla: Casilla): string[] {
@@ -50,6 +56,9 @@ export default class Movimientos {
         return movimientos;
     }
 
+    private piezaEn(casilla: Casilla) {
+        return this.tablero.get(casilla);
+    }
 
     movimientosCaballo(columna: number, fila: number): string[] {
         const movimientosCaballo: string[] = [];
@@ -68,13 +77,9 @@ export default class Movimientos {
                         continue;
                     }
 
-                    const casilla = getSquare(mov);
-                    if (!casilla) {
-                        continue;
-                    }
-
-                    if (casilla.style.backgroundImage !== "") {
-                        if (getPieceOwner(casilla) === this.rival) {
+                    const ocupada = this.piezaEn(mov);
+                    if (ocupada) {
+                        if (ocupada.jugador === this.rival) {
                             movimientosCaballo.push(mov);
                         }
                     }
@@ -101,13 +106,10 @@ export default class Movimientos {
         incrementosTorre.forEach((element) => {
             for (let i = 1; filas.includes(filas[fila + (i * element[1])]) && columnas.includes(columnas[columna + (i * element[0])]); i++) {
                 const mov = columnas[columna + (i * element[0])] + filas[fila + (i * element[1])];
-                const casilla = getSquare(mov);
-                if (!casilla) {
-                    break;
-                }
+                const ocupada = this.piezaEn(mov);
 
-                if (casilla.style.backgroundImage !== "") {
-                    if (getPieceOwner(casilla) === this.jugador) {
+                if (ocupada) {
+                    if (ocupada.jugador === this.jugador) {
                         GameState.protectedPieces.add(mov);
                         break;
                     }
@@ -115,14 +117,11 @@ export default class Movimientos {
                         movimientosTorre.push(mov);
                         break;
                     }
-
                 }
 
                 movimientosTorre.push(mov);
             }
         });
-
-
 
         return movimientosTorre;
     }
@@ -131,19 +130,15 @@ export default class Movimientos {
         let mov: string;
         const movimientos: string[] = [];
         let obstruccion = false;
-        // let incremento = 1;
         const incremento = this.jugador === jugadores.blancas ? 1 : -1;
 
         mov = columnas[columna] + (filas[fila + (1 * incremento)]);
-        // if(this.esMovimientoValido(mov)){
-
-        // }
         if (this.esCasillaValida(mov)) {
-            const casilla = getSquare(mov);
-            if (casilla && casilla.style.backgroundImage === "") {
+            const ocupada = this.piezaEn(mov);
+            if (!ocupada) {
                 movimientos.push(mov);
             }
-            else if (casilla && casilla.style.backgroundImage !== "") {
+            else {
                 obstruccion = true;
             }
         }
@@ -151,61 +146,48 @@ export default class Movimientos {
         if ((filas[fila] === '2' || filas[fila] === '7') && !obstruccion) {
             mov = columnas[columna] + (filas[fila + (2 * incremento)]);
             if (this.esCasillaValida(mov)) {
-                const casilla = getSquare(mov);
-                if (casilla && casilla.style.backgroundImage === "") {
+                const ocupada = this.piezaEn(mov);
+                if (!ocupada) {
                     movimientos.push(mov);
-
                 }
             }
         }
 
         mov = columnas[columna + (1 * incremento)] + (filas[fila + (1 * incremento)]);
         if (this.esCasillaValida(mov)) {
-            const casilla = getSquare(mov);
-            if (casilla && casilla.style.backgroundImage !== "" && getPieceOwner(casilla) === this.rival) {
+            const ocupada = this.piezaEn(mov);
+            if (ocupada && ocupada.jugador === this.rival) {
                 movimientos.push(mov);
             }
         }
-        // console.log(casilla.getAttribute("data-jugador"));
-
 
         mov = columnas[columna - (1 * incremento)] + (filas[fila + (1 * incremento)]);
         if (this.esCasillaValida(mov)) {
-            const casilla = getSquare(mov);
-            if (casilla && casilla.style.backgroundImage !== "" && getPieceOwner(casilla) === this.rival) {
+            const ocupada = this.piezaEn(mov);
+            if (ocupada && ocupada.jugador === this.rival) {
                 movimientos.push(mov);
             }
         }
 
-
         return movimientos;
-
     }
 
     ataquesPeon(columna: number, fila: number): string[] {
         let mov: string;
         const movimientos: string[] = [];
-        // let incremento = 1;
         const incremento = this.jugador === jugadores.blancas ? 1 : -1;
 
         mov = columnas[columna + (1 * incremento)] + (filas[fila + (1 * incremento)]);
         if (this.esCasillaValida(mov)) {
-            // if (casilla.style.backgroundImage !== "" && casilla.getAttribute("data-jugador") == this.rival) {
-                movimientos.push(mov);
-            // }
+            movimientos.push(mov);
         }
-        // console.log(casilla.getAttribute("data-jugador"));
-
 
         mov = columnas[columna - (1 * incremento)] + (filas[fila + (1 * incremento)]);
         if (this.esCasillaValida(mov)) {
-            // if (casilla.style.backgroundImage !== "" && casilla.getAttribute("data-jugador") == this.rival) {
-                movimientos.push(mov);
-            // }
+            movimientos.push(mov);
         }
 
         return movimientos;
-
     }
 
     movimientoAlfil(columna: number, fila: number): string[] {
@@ -221,32 +203,24 @@ export default class Movimientos {
             let mov: string;
             for (let i = 1; filas.includes(filas[fila + (i * element[0])]) && columnas.includes(columnas[columna + (i * element[1])]); i++) {
                 mov = columnas[columna + (i * element[1])] + filas[fila + (i * element[0])];
-                const casilla = getSquare(mov);
-                if (!casilla) {
-                    break;
-                }
+                const ocupada = this.piezaEn(mov);
 
-                if (casilla.style.backgroundImage !== "") {
-                    if (getPieceOwner(casilla) === this.jugador) {
-                        // console.log(mov);
+                if (ocupada) {
+                    if (ocupada.jugador === this.jugador) {
                         GameState.protectedPieces.add(mov);
                         break;
-
                     }
                     else {
                         movimientos.push(mov);
                         break;
-
                     }
                 }
                 movimientos.push(mov);
             }
         });
 
-
         return movimientos;
     }
-
 
     movimientosReina(columna: number, fila: number): string[] {
         const movimientosAlfil = this.movimientoAlfil(columna, fila);
@@ -264,13 +238,9 @@ export default class Movimientos {
                     continue;
                 }
 
-                const casilla = getSquare(mov);
-                if (!casilla) {
-                    continue;
-                }
-
-                if (casilla.style.backgroundImage !== "") {
-                    if (getPieceOwner(casilla) === this.rival) {
+                const ocupada = this.piezaEn(mov);
+                if (ocupada) {
+                    if (ocupada.jugador === this.rival) {
                         movimientosRey.push(mov);
                     }
                 }
@@ -279,13 +249,10 @@ export default class Movimientos {
                         movimientosRey.push(mov);
                     }
                 }
-
             }
-
         }
 
         return movimientosRey;
-
     }
 
     ataquesRey(columna: number, fila: number): string[] {
@@ -297,51 +264,38 @@ export default class Movimientos {
                     continue;
                 }
 
-                const casilla = getSquare(mov);
-                if (!casilla) {
-                    continue;
-                }
-
-                if (casilla.style.backgroundImage !== "") {
-                    if (getPieceOwner(casilla) === this.rival) {
+                const ocupada = this.piezaEn(mov);
+                if (ocupada) {
+                    if (ocupada.jugador === this.rival) {
                         movimientosRey.push(mov);
                     }
                 }
                 else {
                     movimientosRey.push(mov);
                 }
-
             }
-
         }
 
         return movimientosRey;
-
     }
 
     esCasillaValida(casilla: Casilla): boolean {
         const columna = columnas.indexOf(casilla[0]);
         const fila = filas.indexOf(casilla[1]);
         return filas.includes(filas[fila]) && columnas.includes(columnas[columna]);
-
     }
 
     esCasillaSegura(casilla: Casilla): boolean {
         GameState.protectedPieces.clear();
         const ataques = new Set<string>();
 
-        getBoardSquares().forEach((square) => {
-            const pieza = square.dataset.pieza;
-            if (pieza !== undefined && isPieza(pieza) && getPieceOwner(square) === this.rival) {
-                const rivalAttacks = this.getRivalAtacks(pieza, square.id);
-                rivalAttacks.forEach(a => ataques.add(a));
-                square.style.backgroundColor = "red";
-            }
+        this.tablero.piezasDe(this.rival).forEach(({ casilla: origen, pieza }) => {
+            const rivalAttacks = this.getRivalAtacks(pieza.tipo, origen);
+            rivalAttacks.forEach(a => ataques.add(a));
         });
 
         const todosMovimientos = new Set([...ataques, ...GameState.protectedPieces]);
 
         return !todosMovimientos.has(casilla);
     }
-
 }
