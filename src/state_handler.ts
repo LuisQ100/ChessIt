@@ -1,24 +1,25 @@
-import { estados, jugadores } from "./domain/types";
-import Movimientos from "./movimientos"
+import { estados, jugadores, type Estado, type Jugador, type Pieza } from "./domain/types";
+import Movimientos from "./movimientos";
 import GameState from "./game_state";
+import { getBoardSquares, getEventSquare, getPieceOwner, getPieceType, getSquare, requireSquare } from "./dom";
 
 export default class StateHandler {
-    location: Record<string, string[]>;
-    images : Record<string, string>;
-    jugador: string;
-    miTurno: number;
-    miMovimiento: number;
-    turnoRival: number;
-    movimientoRival: number;
-    jaqueRival: number;
-    miJaque: number;
+    location: Record<Pieza, string[]>;
+    images : Record<Pieza, string>;
+    jugador: Jugador;
+    miTurno: Estado;
+    miMovimiento: Estado;
+    turnoRival: Estado;
+    movimientoRival: Estado;
+    jaqueRival: Estado;
+    miJaque: Estado;
 
     reyRival : string;
     myRey : string;
 
 
     movs: Movimientos;
-    constructor(jugador) {
+    constructor(jugador: Jugador) {
         this.jugador = jugador;
         this.movs = new Movimientos(jugador);
 
@@ -74,16 +75,16 @@ export default class StateHandler {
         }
 
     }
-    setPieces() {
+    setPieces(): void {
 
 
-        Object.entries(this.location).forEach(pieza => {
-            pieza[1].forEach(ubicacion => {
-                let square = document.getElementById(ubicacion);
-                square.style.backgroundImage = 'url("' + 'img/' + this.images[pieza[0]] + '")';
+        (Object.keys(this.location) as Pieza[]).forEach((pieza) => {
+            this.location[pieza].forEach(ubicacion => {
+                const square = requireSquare(ubicacion);
+                square.style.backgroundImage = 'url("' + 'img/' + this.images[pieza] + '")';
                 square.style.backgroundSize = "contain";
-                square.setAttribute("data-pieza", pieza[0]);
-                square.setAttribute("data-jugador", this.jugador);
+                square.setAttribute("data-pieza", pieza);
+                square.setAttribute("data-jugador", String(this.jugador));
 
             });
         });
@@ -91,27 +92,26 @@ export default class StateHandler {
 
     }
 
-    datosJaque() {
-        let tablero = document.getElementById("tablero").children;
-        let pieza: string, player: string;
-        let todosMovimientos = [];
+    datosJaque(): boolean {
+        const todosMovimientos: string[] = [];
 
         // let a = document.getElementById("tablero").children;
         // Object.entries(a).forEach((item)=>{{
         //     item[1].style.backgroundColor = ""
         //   }}); 
 
-        Object.entries(tablero).forEach((item) => {
-            pieza = item[1].getAttribute("data-pieza");
-            player = item[1].getAttribute("data-jugador")
+        getBoardSquares().forEach((square) => {
+            const pieza = getPieceType(square);
+            const player = getPieceOwner(square);
 
-            if (player == this.jugador) {
-                
-                todosMovimientos = todosMovimientos.concat(this.movs.getRivalAtacks(pieza, item[1].id));
+            if (player === this.jugador && pieza) {
+                todosMovimientos.push(...this.movs.getRivalAtacks(pieza, square.id));
 
-                todosMovimientos.forEach((item)=>{
-                    let a = document.getElementById(item);
-                    a.style.backgroundColor = "red";
+                todosMovimientos.forEach((item) => {
+                    const a = getSquare(item);
+                    if (a) {
+                        a.style.backgroundColor = "red";
+                    }
                 })
 
             }
@@ -120,29 +120,41 @@ export default class StateHandler {
         return todosMovimientos.includes(this.reyRival) || todosMovimientos.includes(this.myRey);
     }
 
-    posiblesMovimientos(siguientesMovimientos) {
+    posiblesMovimientos(siguientesMovimientos: string[]): void {
         GameState.movimientosBlancas.forEach((mov) => {
-            let casilla = document.getElementById(mov);
-            casilla.style.backgroundColor = "";
+            const casilla = getSquare(mov);
+            if (casilla) {
+                casilla.style.backgroundColor = "";
+            }
         });
 
         siguientesMovimientos.forEach((movimiento) => {
-            let casilla = document.getElementById(movimiento);
-            casilla.style.backgroundColor = "rgb(0, 204, 102)";
-
+            const casilla = getSquare(movimiento);
+            if (casilla) {
+                casilla.style.backgroundColor = "rgb(0, 204, 102)";
+            }
         });
 
         GameState.movimientosBlancas = siguientesMovimientos;
     }
 
 
-    turno(casilla) {
-        // alert("Alerta");
-        if (casilla.srcElement.style.backgroundImage !== "" && casilla.srcElement.getAttribute("data-jugador") == this.jugador) { //Es una pieza
+    turno(event: MouseEvent): void {
+        const casilla = getEventSquare(event);
+        if (!casilla) {
+            return;
+        }
 
-            let siguientesMovimientos = this.movs.obtenerMovimientos(casilla.srcElement.getAttribute("data-pieza"), casilla.srcElement.id);
+        // alert("Alerta");
+        if (casilla.style.backgroundImage !== "" && getPieceOwner(casilla) === this.jugador) { //Es una pieza
+            const pieza = getPieceType(casilla);
+            if (!pieza) {
+                return;
+            }
+
+            const siguientesMovimientos = this.movs.obtenerMovimientos(pieza, casilla.id);
             this.posiblesMovimientos(siguientesMovimientos);
-            GameState.selectedPiece = casilla.srcElement.id;
+            GameState.selectedPiece = casilla.id;
             // console.log(Object.keys(estados)[estadoActual]); 
             // console.log(Object.keys(estados)[this.miMovimiento]); 
             // console.log(Object.keys(jugadores)[this.jugador]); 
@@ -154,10 +166,14 @@ export default class StateHandler {
 
     }
 
-    movimiento(casilla) {
+    movimiento(event: MouseEvent): void {
+        const casilla = getEventSquare(event);
+        if (!casilla) {
+            return;
+        }
 
-        if (GameState.movimientosBlancas.includes(casilla.srcElement.id)) { //Movimiento válido
-            this.move(GameState.selectedPiece, casilla.srcElement.id);
+        if (GameState.movimientosBlancas.includes(casilla.id)) { //Movimiento válido
+            this.move(GameState.selectedPiece, casilla.id);
 
             if (this.datosJaque()) {
                 GameState.estadoActual = this.jaqueRival;
@@ -169,17 +185,22 @@ export default class StateHandler {
 
         }
 
-        else if (casilla.srcElement.style.backgroundImage !== "" && casilla.srcElement.getAttribute("data-jugador") == this.jugador) { //Es una pieza
-            let siguientesMovimientos = this.movs.obtenerMovimientos(casilla.srcElement.getAttribute("data-pieza"), casilla.srcElement.id);
+        else if (casilla.style.backgroundImage !== "" && getPieceOwner(casilla) === this.jugador) { //Es una pieza
+            const pieza = getPieceType(casilla);
+            if (!pieza) {
+                return;
+            }
+
+            const siguientesMovimientos = this.movs.obtenerMovimientos(pieza, casilla.id);
             this.posiblesMovimientos(siguientesMovimientos);
-            GameState.selectedPiece = casilla.srcElement.id;
+            GameState.selectedPiece = casilla.id;
         }
     }
 
-    jaqueNegras(casilla) {
+    jaqueNegras(event: MouseEvent): void {
         
 
-        this.turno(casilla);
+        this.turno(event);
 
         // if (mate){
         //     alert("Jaque Mate")
@@ -197,34 +218,40 @@ export default class StateHandler {
     //     }
     // }
 
-    move(from: string, to: string) {
+    move(from: string, to: string): void {
         let casilla: HTMLElement;
-        let image: any;
-        let pieza: string;
-        let jugador: number;
+        let image: string;
+        let pieza: Pieza | null;
+        let jugador: Jugador | null;
 
 
-        casilla = document.getElementById(from);
+        casilla = requireSquare(from);
         image = casilla.style.backgroundImage;
-        pieza = casilla.getAttribute("data-pieza")
-        jugador = Number(casilla.getAttribute("data-jugador"))
+        pieza = getPieceType(casilla);
+        jugador = getPieceOwner(casilla);
+        if (!pieza || jugador === null) {
+            return;
+        }
+
         casilla.removeAttribute("data-pieza");
         casilla.removeAttribute("data-jugador");
         casilla.style.backgroundImage = "";
 
         GameState.movimientosBlancas.forEach((mov) => {
-            let casilla = document.getElementById(mov);
-            casilla.style.backgroundColor = "";
+            const casilla = getSquare(mov);
+            if (casilla) {
+                casilla.style.backgroundColor = "";
+            }
         });
 
-        casilla = document.getElementById(to);
+        casilla = requireSquare(to);
         casilla.style.backgroundImage = image;
         casilla.style.backgroundSize = "contain";
         casilla.setAttribute("data-pieza", pieza);
         casilla.setAttribute("data-jugador", jugador.toString());
 
         if (pieza === "Rey") {
-            if (jugadores.blancas == jugador) {
+            if (jugadores.blancas === jugador) {
                 GameState.reyBlanco = to;
             }
             else {

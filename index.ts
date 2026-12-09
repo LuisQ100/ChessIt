@@ -1,11 +1,11 @@
+import express from "express";
+import path from "path";
+import pug from "pug";
+import { createServer as createViteServer } from "vite";
+
 console.log("FILE STARTED");
 
-const express = require("express");
-const path = require("path");
-const pug = require("pug");
-const { createServer: createViteServer } = require("vite");
-
-async function start() {
+async function start(): Promise<void> {
   const app = express();
 
   console.log("Starting Vite...");
@@ -19,14 +19,14 @@ async function start() {
   app.set("view engine", "pug");
   app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/", async (req, res) => {
-  const html = pug.renderFile("views/index.pug");
-  const transformed = await vite.transformIndexHtml(req.originalUrl, html);
-  res.status(200).set({ "Content-Type": "text/html" }).end(transformed);
-});
+  app.get("/", async (req, res) => {
+    const html = pug.renderFile("views/index.pug");
+    const transformed = await vite.transformIndexHtml(req.originalUrl, html);
+    res.status(200).set({ "Content-Type": "text/html" }).end(transformed);
+  });
 
 
-  app.use((req:any, res:any) => {
+  app.use((req, res) => {
     res.status(404).send("No hay rutas disponibles");
   });
 

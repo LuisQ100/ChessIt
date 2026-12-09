@@ -1,8 +1,7 @@
 import { estados, jugadores } from "./domain/types";
 import StateHandler from "./state_handler";
 import GameState from "./game_state";
-
-
+import { getBoardSquares } from "./dom";
 
 
 
@@ -14,20 +13,19 @@ let stateNegras = new StateHandler(jugadores.negras);
 
 beginGame();
 
-function beginGame() {
+function beginGame(): void {
         console.log("prueba");
 
     stateBlancas.setPieces();
     stateNegras.setPieces();
 
-    let casillas = document.getElementById("tablero").children;
-    Object.entries(casillas).forEach((casilla) => {
-        casilla[1].addEventListener("click", clickCasillas);
+    getBoardSquares().forEach((casilla) => {
+        casilla.addEventListener("click", clickCasillas);
     });
     GameState.estadoActual = estados.turnoBlancas;
 }
 
-function clickCasillas(casilla) {
+function clickCasillas(casilla: MouseEvent): void {
     console.log(Object.entries(estados)[GameState.estadoActual][0]);
     switch (GameState.estadoActual) {
         case estados.turnoBlancas: stateBlancas.turno(casilla); break;
@@ -37,6 +35,3 @@ function clickCasillas(casilla) {
         case estados.jaqueNegras: stateNegras.jaqueNegras(casilla); break;
     }
 }
-
-
-
