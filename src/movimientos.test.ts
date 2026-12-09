@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import Board from "./board";
-import GameState from "./game_state";
 import Movimientos from "./movimientos";
-import { estados, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
 
 type PiezaColocada = [Casilla, Pieza, Jugador];
 
@@ -20,11 +19,9 @@ function movimientos(board: Board, jugador: Jugador, casilla: Casilla): string[]
     return new Movimientos(jugador, board).obtenerMovimientos(pieza.tipo, casilla);
 }
 
-beforeEach(() => {
-    GameState.tablero = Board.inicial();
-    GameState.estadoActual = estados.inicio;
-    GameState.protectedPieces.clear();
-});
+function estaEnJaque(board: Board, jugador: Jugador): boolean {
+    return new Movimientos(jugador, board).estaEnJaque(board, jugador);
+}
 
 describe("Movimientos leyendo del Board", () => {
     describe("peón", () => {
@@ -128,36 +125,169 @@ describe("Movimientos leyendo del Board", () => {
         });
     });
 
-    describe("esCasillaSegura", () => {
-        it("rechaza una casilla atacada por el rival", () => {
+    describe("legalidad", () => {
+        it("una pieza clavada no puede abandonar la línea del rey", () => {
             const board = posicion([
-                ["e4", "Rey", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas],
+                ["e2", "Torre", jugadores.blancas],
                 ["e8", "Torre", jugadores.negras],
                 ["a8", "Rey", jugadores.negras]
             ]);
-            expect(new Movimientos(jugadores.blancas, board).esCasillaSegura("e4")).toBe(false);
+            expect(movimientos(board, jugadores.blancas, "e2")).toEqual(["e3", "e4", "e5", "e6", "e7", "e8"]);
         });
 
-        it("acepta una casilla fuera del alcance rival", () => {
+        it("en jaque solo permite bloquear, capturar o mover el rey", () => {
             const board = posicion([
-                ["e4", "Rey", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas],
+                ["g1", "Caballo", jugadores.blancas],
                 ["e8", "Torre", jugadores.negras],
                 ["a8", "Rey", jugadores.negras]
             ]);
-            expect(new Movimientos(jugadores.blancas, board).esCasillaSegura("a1")).toBe(true);
+            expect(movimientos(board, jugadores.blancas, "g1")).toEqual(["e2"]);
+            expect(movimientos(board, jugadores.blancas, "e1")).toEqual(["d1", "d2", "f1", "f2"]);
+        });
+
+        it("en jaque doble solo permite mover el rey", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["g1", "Caballo", jugadores.blancas],
+                ["e8", "Torre", jugadores.negras],
+                ["b4", "Alfil", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(movimientos(board, jugadores.blancas, "g1")).toEqual([]);
+            expect(movimientos(board, jugadores.blancas, "e1")).toEqual(["d1", "f1", "f2"]);
+        });
+
+        it("el rey no puede capturar una pieza defendida", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["e2", "Torre", jugadores.negras],
+                ["e8", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(movimientos(board, jugadores.blancas, "e1")).toEqual(["d1", "f1"]);
+        });
+
+        it("el rey puede capturar una pieza no defendida", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["e2", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(movimientos(board, jugadores.blancas, "e1")).toEqual(["d1", "e2", "f1"]);
+        });
+
+        it("no se puede ignorar el jaque con otra pieza", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["a2", "Torre", jugadores.blancas],
+                ["e8", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(movimientos(board, jugadores.blancas, "a2")).toEqual(["e2"]);
         });
     });
 
-    it("mantiene el bloqueo actual de movimientos no-rey durante jaqueNegras", () => {
-        const board = posicion([
-            ["e1", "Rey", jugadores.blancas],
-            ["a2", "Peon", jugadores.blancas],
-            ["e8", "Torre", jugadores.negras],
-            ["a8", "Rey", jugadores.negras]
-        ]);
-        GameState.estadoActual = estados.jaqueNegras;
+    describe("estaEnJaque", () => {
+        it("no hay jaque en la posición inicial", () => {
+            const board = Board.inicial();
+            expect(estaEnJaque(board, jugadores.blancas)).toBe(false);
+            expect(estaEnJaque(board, jugadores.negras)).toBe(false);
+        });
 
-        expect(movimientos(board, jugadores.blancas, "a2")).toEqual([]);
-        expect(movimientos(board, jugadores.blancas, "e1")).toContain("d1");
+        it("detecta el jaque de una torre", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(estaEnJaque(board, jugadores.blancas)).toBe(true);
+            expect(estaEnJaque(board, jugadores.negras)).toBe(false);
+        });
+
+        it("calcula el ataque del peón en la dirección de su jugador", () => {
+            const board = posicion([
+                ["e4", "Rey", jugadores.blancas],
+                ["d5", "Peon", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(estaEnJaque(board, jugadores.blancas)).toBe(true);
+        });
+
+        it("no marca jaque si el peón ataca hacia el otro lado", () => {
+            const board = posicion([
+                ["e4", "Rey", jugadores.negras],
+                ["d5", "Peon", jugadores.blancas],
+                ["a1", "Rey", jugadores.blancas]
+            ]);
+            expect(estaEnJaque(board, jugadores.negras)).toBe(false);
+        });
+    });
+
+    describe("resultado", () => {
+        it("es normal en la posición inicial", () => {
+            const board = Board.inicial();
+            expect(new Movimientos(jugadores.blancas, board).resultado(board, jugadores.blancas)).toBe("normal");
+            expect(new Movimientos(jugadores.negras, board).resultado(board, jugadores.negras)).toBe("normal");
+        });
+
+        it("es jaque cuando todavía hay escapatoria", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ]);
+            expect(new Movimientos(jugadores.blancas, board).resultado(board, jugadores.blancas)).toBe("jaque");
+        });
+
+        it("es mate en la primera fila", () => {
+            const board = posicion([
+                ["h8", "Rey", jugadores.negras],
+                ["g7", "Peon", jugadores.negras],
+                ["h7", "Peon", jugadores.negras],
+                ["a8", "Torre", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas]
+            ]);
+            expect(new Movimientos(jugadores.negras, board).resultado(board, jugadores.negras)).toBe("mate");
+        });
+
+        it("es ahogado sin jaque y sin movimientos", () => {
+            const board = posicion([
+                ["h8", "Rey", jugadores.negras],
+                ["f7", "Rey", jugadores.blancas],
+                ["g6", "Reina", jugadores.blancas]
+            ]);
+            expect(new Movimientos(jugadores.negras, board).resultado(board, jugadores.negras)).toBe("ahogado");
+        });
+
+        it("detecta el mate del pastor", () => {
+            const board = Board.inicial();
+            board.mover("f2", "f3");
+            board.mover("e7", "e5");
+            board.mover("g2", "g4");
+            board.mover("d8", "h4");
+
+            expect(new Movimientos(jugadores.blancas, board).resultado(board, jugadores.blancas)).toBe("mate");
+        });
+
+        it("tieneMovimientosLegales es false en mate y ahogado", () => {
+            const mate = posicion([
+                ["h8", "Rey", jugadores.negras],
+                ["g7", "Peon", jugadores.negras],
+                ["h7", "Peon", jugadores.negras],
+                ["a8", "Torre", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas]
+            ]);
+            const ahogado = posicion([
+                ["h8", "Rey", jugadores.negras],
+                ["f7", "Rey", jugadores.blancas],
+                ["g6", "Reina", jugadores.blancas]
+            ]);
+
+            expect(new Movimientos(jugadores.negras, mate).tieneMovimientosLegales()).toBe(false);
+            expect(new Movimientos(jugadores.negras, ahogado).tieneMovimientosLegales()).toBe(false);
+            expect(new Movimientos(jugadores.blancas, Board.inicial()).tieneMovimientosLegales()).toBe(true);
+        });
     });
 });

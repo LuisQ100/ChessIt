@@ -1,37 +1,21 @@
 import { estados, jugadores, type Estado, type Jugador, type Pieza } from "./domain/types";
 import Movimientos from "./movimientos";
 import GameState from "./game_state";
-import { getBoardSquares, getEventSquare, getPieceOwner, getPieceType, getSquare, requireSquare } from "./dom";
+import { getEventSquare, getSquare, requireSquare } from "./dom";
 
 export default class StateHandler {
     images : Record<Pieza, string>;
     jugador: Jugador;
-    miTurno: Estado;
     miMovimiento: Estado;
     turnoRival: Estado;
-    movimientoRival: Estado;
-    jaqueRival: Estado;
-    miJaque: Estado;
-
-    reyRival : string;
-    myRey : string;
-
 
     movs: Movimientos;
     constructor(jugador: Jugador) {
         this.jugador = jugador;
         this.movs = new Movimientos(jugador);
 
-        this.miTurno = jugadores.blancas === jugador ? estados.turnoBlancas : estados.turnoNegras
         this.miMovimiento = jugadores.blancas === jugador ? estados.movimientoBlancas : estados.movimientoNegras
         this.turnoRival = jugadores.blancas === jugador ? estados.turnoNegras : estados.turnoBlancas
-        this.movimientoRival = jugadores.blancas === jugador ? estados.movimientoNegras : estados.movimientoBlancas
-        this.jaqueRival = jugadores.blancas === jugador ? estados.jaqueNegras : estados.jaqueBlancas
-        this.miJaque = jugadores.blancas === jugador ? estados.jaqueBlancas : estados.jaqueNegras
-
-        this.reyRival = jugadores.blancas === jugador ? GameState.reyNegro : GameState.reyBlanco
-        this.myRey = jugadores.blancas === jugador ? GameState.reyBlanco : GameState.reyNegro
-
 
         if (jugador === jugadores.blancas) {
             this.images = {
@@ -55,6 +39,7 @@ export default class StateHandler {
         }
 
     }
+
     setPieces(): void {
         GameState.tablero.piezasDe(this.jugador).forEach(({ casilla, pieza }) => {
             const square = requireSquare(casilla);
@@ -63,34 +48,6 @@ export default class StateHandler {
             square.setAttribute("data-pieza", pieza.tipo);
             square.setAttribute("data-jugador", String(pieza.jugador));
         });
-    }
-
-    datosJaque(): boolean {
-        const todosMovimientos: string[] = [];
-
-        // let a = document.getElementById("tablero").children;
-        // Object.entries(a).forEach((item)=>{{
-        //     item[1].style.backgroundColor = ""
-        //   }}); 
-
-        getBoardSquares().forEach((square) => {
-            const pieza = getPieceType(square);
-            const player = getPieceOwner(square);
-
-            if (player === this.jugador && pieza) {
-                todosMovimientos.push(...this.movs.getRivalAtacks(pieza, square.id));
-
-                todosMovimientos.forEach((item) => {
-                    const a = getSquare(item);
-                    if (a) {
-                        a.style.backgroundColor = "red";
-                    }
-                })
-
-            }
-        })
-        // return false;
-        return todosMovimientos.includes(this.reyRival) || todosMovimientos.includes(this.myRey);
     }
 
     posiblesMovimientos(siguientesMovimientos: string[]): void {
@@ -111,32 +68,19 @@ export default class StateHandler {
         GameState.movimientosBlancas = siguientesMovimientos;
     }
 
-
     turno(event: MouseEvent): void {
         const casilla = getEventSquare(event);
         if (!casilla) {
             return;
         }
 
-        // alert("Alerta");
-        if (casilla.style.backgroundImage !== "" && getPieceOwner(casilla) === this.jugador) { //Es una pieza
-            const pieza = getPieceType(casilla);
-            if (!pieza) {
-                return;
-            }
-
-            const siguientesMovimientos = this.movs.obtenerMovimientos(pieza, casilla.id);
+        const piezaEnTablero = GameState.tablero.get(casilla.id);
+        if (piezaEnTablero && piezaEnTablero.jugador === this.jugador) { //Es una pieza
+            const siguientesMovimientos = this.movs.obtenerMovimientos(piezaEnTablero.tipo, casilla.id);
             this.posiblesMovimientos(siguientesMovimientos);
             GameState.selectedPiece = casilla.id;
-            // console.log(Object.keys(estados)[estadoActual]); 
-            // console.log(Object.keys(estados)[this.miMovimiento]); 
-            // console.log(Object.keys(jugadores)[this.jugador]); 
-
             GameState.estadoActual = this.miMovimiento;
-            // console.log(Object.keys(estados)[estadoActual]); 
-
         }
-
     }
 
     movimiento(event: MouseEvent): void {
@@ -148,48 +92,38 @@ export default class StateHandler {
         if (GameState.movimientosBlancas.includes(casilla.id)) { //Movimiento válido
             this.move(GameState.selectedPiece, casilla.id);
 
-            if (this.datosJaque()) {
-                GameState.estadoActual = this.jaqueRival;
-                alert("Jaque");
+            const resultado = this.movs.resultado(GameState.tablero, this.movs.rival);
+
+            if (resultado === "mate") {
+                GameState.estadoActual = estados.fin;
+                alert("Jaque Mate");
+                return;
+            }
+
+            if (resultado === "ahogado") {
+                GameState.estadoActual = estados.fin;
+                alert("Tablas");
                 return;
             }
 
             GameState.estadoActual = this.turnoRival;
 
-        }
-
-        else if (casilla.style.backgroundImage !== "" && getPieceOwner(casilla) === this.jugador) { //Es una pieza
-            const pieza = getPieceType(casilla);
-            if (!pieza) {
-                return;
+            if (resultado === "jaque") {
+                alert("Jaque");
             }
 
-            const siguientesMovimientos = this.movs.obtenerMovimientos(pieza, casilla.id);
-            this.posiblesMovimientos(siguientesMovimientos);
-            GameState.selectedPiece = casilla.id;
+            return;
         }
+
+        const piezaEnTablero = GameState.tablero.get(casilla.id);
+        if (!piezaEnTablero || piezaEnTablero.jugador !== this.jugador) {
+            return;
+        }
+
+        const siguientesMovimientos = this.movs.obtenerMovimientos(piezaEnTablero.tipo, casilla.id);
+        this.posiblesMovimientos(siguientesMovimientos);
+        GameState.selectedPiece = casilla.id;
     }
-
-    jaqueNegras(event: MouseEvent): void {
-        
-
-        this.turno(event);
-
-        // if (mate){
-        //     alert("Jaque Mate")
-        // }
-        // else{
-        //     this.turno(casilla);
-        // }
-
-    }
-
-    // esMate(casilla) {
-    //     let movimientos = this.obtenerMovimientos(casilla);
-    //     if (!movimientos.length === 0) {
-    //         return false();
-    //     }
-    // }
 
     move(from: string, to: string): void {
         let casilla: HTMLElement;
@@ -215,22 +149,13 @@ export default class StateHandler {
                 casilla.style.backgroundColor = "";
             }
         });
+        GameState.movimientosBlancas = [];
 
         casilla = requireSquare(to);
         casilla.style.backgroundImage = image;
         casilla.style.backgroundSize = "contain";
         casilla.setAttribute("data-pieza", pieza);
         casilla.setAttribute("data-jugador", jugador.toString());
-
-        if (pieza === "Rey") {
-            if (jugadores.blancas === jugador) {
-                GameState.reyBlanco = to;
-            }
-            else {
-                GameState.reyNegro = to;
-
-            }
-        }
 
         GameState.tablero.mover(from, to);
     }

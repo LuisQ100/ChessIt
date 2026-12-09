@@ -9,8 +9,7 @@ export const estados = {
     turnoNegras: 2,
     movimientoBlancas: 3,
     movimientoNegras: 4,
-    jaqueNegras: 5,
-    jaqueBlancas: 6
+    fin: 5
 } as const;
 
 export const filas: string[] = ['1', '2', '3', '4', '5', '6', '7', '8'];

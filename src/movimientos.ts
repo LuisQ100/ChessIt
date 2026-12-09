@@ -1,6 +1,8 @@
-import { columnas, estados, filas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import { columnas, filas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
 import type Board from "./board";
 import GameState from "./game_state";
+
+export type Resultado = "normal" | "jaque" | "mate" | "ahogado";
 
 export default class Movimientos {
     jugador: Jugador;
@@ -18,42 +20,79 @@ export default class Movimientos {
     }
 
     obtenerMovimientos(tipo: Pieza, casilla: Casilla): string[] {
-        let movimientos: string[] = [];
+        return this.movimientosPseudoLegales(tipo, casilla).filter((mov) => this.esLegal(casilla, mov));
+    }
+
+    movimientosPseudoLegales(tipo: Pieza, casilla: Casilla): string[] {
         const columna = columnas.indexOf(casilla[0]);
         const fila = filas.indexOf(casilla[1]);
 
-        if (GameState.estadoActual === estados.jaqueNegras && tipo !== "Rey") {
-            // console.log(this.esJaque());
-            return [];
+        switch (tipo) {
+            case "Peon": return this.movimientosPeon(columna, fila);
+            case "Torre": return this.movimientosTorre(columna, fila);
+            case "Alfil": return this.movimientoAlfil(columna, fila);
+            case "Rey": return this.movimientosRey(columna, fila);
+            case "Caballo": return this.movimientosCaballo(columna, fila);
+            case "Reina": return this.movimientosReina(columna, fila);
+            default: return [];
+        }
+    }
+
+    esLegal(desde: Casilla, hasta: Casilla): boolean {
+        const copia = this.tablero.clonar();
+        copia.mover(desde, hasta);
+        return !this.estaEnJaque(copia, this.jugador);
+    }
+
+    estaEnJaque(tablero: Board, jugador: Jugador): boolean {
+        const rey = tablero.rey(jugador);
+        if (rey === undefined) {
+            return false;
         }
 
-        switch (tipo) {
-            case "Peon": movimientos = this.movimientosPeon(columna, fila); break;
-            case "Torre": movimientos = this.movimientosTorre(columna, fila); break;
-            case "Alfil": movimientos = this.movimientoAlfil(columna, fila); break;
-            case "Rey": movimientos = this.movimientosRey(columna, fila); break;
-            case "Caballo": movimientos = this.movimientosCaballo(columna, fila); break;
-            case "Reina": movimientos = this.movimientosReina(columna, fila); break;
-            default: movimientos = [];
+        const atacante = jugador === jugadores.blancas ? jugadores.negras : jugadores.blancas;
+        return this.esCasillaAtacada(tablero, rey, atacante);
+    }
+
+    esCasillaAtacada(tablero: Board, casilla: Casilla, por: Jugador): boolean {
+        const movs = new Movimientos(por, tablero);
+
+        return tablero.piezasDe(por).some(({ casilla: origen, pieza }) =>
+            movs.getRivalAtacks(pieza.tipo, origen).includes(casilla)
+        );
+    }
+
+    tieneMovimientosLegales(jugador: Jugador = this.jugador): boolean {
+        const movs = new Movimientos(jugador, this.tablero);
+
+        return this.tablero.piezasDe(jugador).some(({ casilla, pieza }) =>
+            movs.obtenerMovimientos(pieza.tipo, casilla).length > 0
+        );
+    }
+
+    resultado(tablero: Board, jugador: Jugador): Resultado {
+        const enJaque = this.estaEnJaque(tablero, jugador);
+
+        if (!new Movimientos(jugador, tablero).tieneMovimientosLegales(jugador)) {
+            return enJaque ? "mate" : "ahogado";
         }
-        return movimientos;
+
+        return enJaque ? "jaque" : "normal";
     }
 
     getRivalAtacks(tipo: Pieza, casilla: Casilla): string[] {
-        let movimientos: string[] = [];
         const columna = columnas.indexOf(casilla[0]);
         const fila = filas.indexOf(casilla[1]);
 
         switch (tipo) {
-            case "Peon": movimientos = this.ataquesPeon(columna, fila); break;
-            case "Torre": movimientos = this.movimientosTorre(columna, fila); break;
-            case "Alfil": movimientos = this.movimientoAlfil(columna, fila); break;
-            case "Rey": movimientos = this.ataquesRey(columna, fila); break;
-            case "Caballo": movimientos = this.movimientosCaballo(columna, fila); break;
-            case "Reina": movimientos = this.movimientosReina(columna, fila); break;
-            default: movimientos = [];
+            case "Peon": return this.ataquesPeon(columna, fila);
+            case "Torre": return this.movimientosTorre(columna, fila);
+            case "Alfil": return this.movimientoAlfil(columna, fila);
+            case "Rey": return this.ataquesRey(columna, fila);
+            case "Caballo": return this.movimientosCaballo(columna, fila);
+            case "Reina": return this.movimientosReina(columna, fila);
+            default: return [];
         }
-        return movimientos;
     }
 
     private piezaEn(casilla: Casilla) {
@@ -109,14 +148,10 @@ export default class Movimientos {
                 const ocupada = this.piezaEn(mov);
 
                 if (ocupada) {
-                    if (ocupada.jugador === this.jugador) {
-                        GameState.protectedPieces.add(mov);
-                        break;
-                    }
-                    else {
+                    if (ocupada.jugador !== this.jugador) {
                         movimientosTorre.push(mov);
-                        break;
                     }
+                    break;
                 }
 
                 movimientosTorre.push(mov);
@@ -206,14 +241,10 @@ export default class Movimientos {
                 const ocupada = this.piezaEn(mov);
 
                 if (ocupada) {
-                    if (ocupada.jugador === this.jugador) {
-                        GameState.protectedPieces.add(mov);
-                        break;
-                    }
-                    else {
+                    if (ocupada.jugador !== this.jugador) {
                         movimientos.push(mov);
-                        break;
                     }
+                    break;
                 }
                 movimientos.push(mov);
             }
@@ -239,15 +270,11 @@ export default class Movimientos {
                 }
 
                 const ocupada = this.piezaEn(mov);
-                if (ocupada) {
-                    if (ocupada.jugador === this.rival) {
-                        movimientosRey.push(mov);
-                    }
+                if (!ocupada) {
+                    movimientosRey.push(mov);
                 }
-                else {
-                    if (this.esCasillaSegura(mov)) {
-                        movimientosRey.push(mov);
-                    }
+                else if (ocupada.jugador === this.rival) {
+                    movimientosRey.push(mov);
                 }
             }
         }
@@ -283,19 +310,5 @@ export default class Movimientos {
         const columna = columnas.indexOf(casilla[0]);
         const fila = filas.indexOf(casilla[1]);
         return filas.includes(filas[fila]) && columnas.includes(columnas[columna]);
-    }
-
-    esCasillaSegura(casilla: Casilla): boolean {
-        GameState.protectedPieces.clear();
-        const ataques = new Set<string>();
-
-        this.tablero.piezasDe(this.rival).forEach(({ casilla: origen, pieza }) => {
-            const rivalAttacks = this.getRivalAtacks(pieza.tipo, origen);
-            rivalAttacks.forEach(a => ataques.add(a));
-        });
-
-        const todosMovimientos = new Set([...ataques, ...GameState.protectedPieces]);
-
-        return !todosMovimientos.has(casilla);
     }
 }

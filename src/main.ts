@@ -32,6 +32,5 @@ function clickCasillas(casilla: MouseEvent): void {
         case estados.movimientoBlancas: stateBlancas.movimiento(casilla); break;
         case estados.turnoNegras: stateNegras.turno(casilla); break;
         case estados.movimientoNegras: stateNegras.movimiento(casilla); break;
-        case estados.jaqueNegras: stateNegras.jaqueNegras(casilla); break;
     }
 }
