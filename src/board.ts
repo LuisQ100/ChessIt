@@ -1,4 +1,5 @@
-import { columnas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import type { Movimiento } from "./domain/movimiento";
 
 export interface PiezaEnTablero {
     tipo: Pieza;
@@ -99,38 +100,37 @@ export default class Board {
         return this.alPaso;
     }
 
-    mover(desde: Casilla, hasta: Casilla, promocion?: Pieza): PiezaEnTablero | undefined {
-        const pieza = this.casillas.get(desde);
+    mover(movimiento: Movimiento): PiezaEnTablero | undefined;
+    mover(desde: Casilla, hasta: Casilla, promocion?: Pieza): PiezaEnTablero | undefined;
+    mover(desdeOMovimiento: Casilla | Movimiento, hasta?: Casilla, promocion?: Pieza): PiezaEnTablero | undefined {
+        const movimiento: Movimiento = typeof desdeOMovimiento === "string"
+            ? { desde: desdeOMovimiento, hasta: hasta as Casilla, promocion }
+            : desdeOMovimiento;
+
+        const pieza = this.casillas.get(movimiento.desde);
         if (!pieza) {
             return undefined;
         }
 
-        const alPasoAnterior = this.alPaso;
-        const capturada = this.casillas.get(hasta);
-        this.casillas.delete(desde);
+        const capturada = this.casillas.get(movimiento.hasta);
+        this.casillas.delete(movimiento.desde);
 
         // Captura al paso: el peón capturado está en la misma fila que el origen.
-        if (
-            pieza.tipo === "Peon"
-            && desde[0] !== hasta[0]
-            && capturada === undefined
-            && hasta === alPasoAnterior
-        ) {
-            this.casillas.delete(hasta[0] + desde[1]);
+        if (movimiento.alPaso) {
+            this.casillas.delete(movimiento.hasta[0] + movimiento.desde[1]);
         }
 
-        const esPromocion = pieza.tipo === "Peon" && (hasta[1] === "1" || hasta[1] === "8");
-        const tipoFinal: Pieza = esPromocion ? (promocion ?? "Reina") : pieza.tipo;
+        const esPromocion = pieza.tipo === "Peon" && (movimiento.hasta[1] === "1" || movimiento.hasta[1] === "8");
+        const tipoFinal: Pieza = esPromocion ? (movimiento.promocion ?? "Reina") : pieza.tipo;
         const piezaFinal: PiezaEnTablero = { tipo: tipoFinal, jugador: pieza.jugador };
-        this.casillas.set(hasta, piezaFinal);
+        this.casillas.set(movimiento.hasta, piezaFinal);
 
-        // Enroque: el rey se mueve dos columnas y la torre salta a su lado.
-        if (pieza.tipo === "Rey" && Math.abs(columnas.indexOf(hasta[0]) - columnas.indexOf(desde[0])) === 2) {
-            const fila = desde[1];
-            if (hasta[0] === "g") {
+        if (movimiento.enroque) {
+            const fila = movimiento.desde[1];
+            if (movimiento.enroque === "corto") {
                 this.moverTorre("h" + fila, "f" + fila);
             }
-            else if (hasta[0] === "c") {
+            else {
                 this.moverTorre("a" + fila, "d" + fila);
             }
         }
@@ -139,15 +139,15 @@ export default class Board {
             this.derechos[pieza.jugador] = { corto: false, largo: false };
         }
         else if (pieza.tipo === "Torre") {
-            this.quitarDerechoTorre(desde, pieza.jugador);
+            this.quitarDerechoTorre(movimiento.desde, pieza.jugador);
         }
 
         if (capturada?.tipo === "Torre") {
-            this.quitarDerechoTorre(hasta, capturada.jugador);
+            this.quitarDerechoTorre(movimiento.hasta, capturada.jugador);
         }
 
-        if (pieza.tipo === "Peon" && Math.abs(Number(hasta[1]) - Number(desde[1])) === 2) {
-            this.alPaso = desde[0] + String((Number(desde[1]) + Number(hasta[1])) / 2);
+        if (pieza.tipo === "Peon" && Math.abs(Number(movimiento.hasta[1]) - Number(movimiento.desde[1])) === 2) {
+            this.alPaso = movimiento.desde[0] + String((Number(movimiento.desde[1]) + Number(movimiento.hasta[1])) / 2);
         }
         else {
             this.alPaso = undefined;

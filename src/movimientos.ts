@@ -1,4 +1,5 @@
 import { columnas, filas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import type { Movimiento } from "./domain/movimiento";
 import type Board from "./board";
 
 export type Resultado = "normal" | "jaque" | "mate" | "ahogado" | "tablas";
@@ -14,37 +15,56 @@ export default class Movimientos {
         this.tablero = tablero;
     }
 
-    obtenerMovimientos(tipo: Pieza, casilla: Casilla): string[] {
-        return this.movimientosPseudoLegales(tipo, casilla).filter((mov) => this.esLegal(casilla, mov));
+    obtenerMovimientos(tipo: Pieza, casilla: Casilla): Movimiento[] {
+        return this.movimientosPseudoLegales(tipo, casilla).filter((movimiento) => this.esLegal(movimiento));
     }
 
-    movimientosPseudoLegales(tipo: Pieza, casilla: Casilla): string[] {
+    movimientosPseudoLegales(tipo: Pieza, casilla: Casilla): Movimiento[] {
         const columna = columnas.indexOf(casilla[0]);
         const fila = filas.indexOf(casilla[1]);
+        let destinos: string[];
 
         switch (tipo) {
-            case "Peon": return this.movimientosPeon(columna, fila);
-            case "Torre": return this.movimientosTorre(columna, fila);
-            case "Alfil": return this.movimientoAlfil(columna, fila);
-            case "Rey": return this.movimientosRey(columna, fila);
-            case "Caballo": return this.movimientosCaballo(columna, fila);
-            case "Reina": return this.movimientosReina(columna, fila);
-            default: return [];
+            case "Peon": destinos = this.movimientosPeon(columna, fila); break;
+            case "Torre": destinos = this.movimientosTorre(columna, fila); break;
+            case "Alfil": destinos = this.movimientoAlfil(columna, fila); break;
+            case "Rey": destinos = this.movimientosRey(columna, fila); break;
+            case "Caballo": destinos = this.movimientosCaballo(columna, fila); break;
+            case "Reina": destinos = this.movimientosReina(columna, fila); break;
+            default: destinos = [];
         }
+
+        return destinos.flatMap((destino) => this.aMovimientos(casilla, tipo, destino));
     }
 
-    esLegal(desde: Casilla, hasta: Casilla): boolean {
-        const pieza = this.tablero.get(desde);
-        const esPromocion = pieza?.tipo === "Peon" && (hasta[1] === "1" || hasta[1] === "8");
-        const promociones: Array<Pieza | undefined> = esPromocion
-            ? ["Reina", "Torre", "Alfil", "Caballo"]
-            : [undefined];
+    private aMovimientos(origen: Casilla, tipo: Pieza, destino: Casilla): Movimiento[] {
+        const base: Movimiento = { desde: origen, hasta: destino };
 
-        return promociones.some((promocion) => {
-            const copia = this.tablero.clonar();
-            copia.mover(desde, hasta, promocion);
-            return !this.estaEnJaque(copia, this.jugador);
-        });
+        if (tipo === "Rey" && Math.abs(columnas.indexOf(destino[0]) - columnas.indexOf(origen[0])) === 2) {
+            base.enroque = columnas.indexOf(destino[0]) > columnas.indexOf(origen[0]) ? "corto" : "largo";
+        }
+
+        if (
+            tipo === "Peon"
+            && origen[0] !== destino[0]
+            && this.tablero.get(destino) === undefined
+            && this.tablero.casillaAlPaso === destino
+        ) {
+            base.alPaso = true;
+        }
+
+        const esPromocion = tipo === "Peon" && (destino[1] === "1" || destino[1] === "8");
+        if (!esPromocion) {
+            return [base];
+        }
+
+        return (["Reina", "Torre", "Alfil", "Caballo"] as Pieza[]).map((promocion) => ({ ...base, promocion }));
+    }
+
+    esLegal(movimiento: Movimiento): boolean {
+        const copia = this.tablero.clonar();
+        copia.mover(movimiento);
+        return !this.estaEnJaque(copia, this.jugador);
     }
 
     estaEnJaque(tablero: Board, jugador: Jugador): boolean {

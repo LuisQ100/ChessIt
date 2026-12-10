@@ -126,7 +126,7 @@ describe("Board", () => {
             ["h1", "Torre", jugadores.blancas]
         ]);
 
-        board.mover("e1", "g1");
+        board.mover({ desde: "e1", hasta: "g1", enroque: "corto" });
 
         expect(board.get("g1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
         expect(board.get("f1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });

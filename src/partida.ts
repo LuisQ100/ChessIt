@@ -1,6 +1,7 @@
 import Board from "./board";
 import Movimientos, { type Resultado } from "./movimientos";
 import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import type { Movimiento } from "./domain/movimiento";
 
 interface Instantanea {
     tablero: Board;
@@ -13,8 +14,9 @@ export default class Partida {
     private tableroActual: Board;
     private turnoActual: Jugador;
     private seleccionada?: Casilla;
-    private movimientosPosibles: Casilla[];
-    private historial: Instantanea[];
+    private movimientosPosibles: Movimiento[];
+    private movimientosJugados: Movimiento[];
+    private instantaneas: Instantanea[];
     private resultadoActual: Resultado;
     private contador50: number;
 
@@ -22,7 +24,8 @@ export default class Partida {
         this.tableroActual = tablero;
         this.turnoActual = turno;
         this.movimientosPosibles = [];
-        this.historial = [];
+        this.movimientosJugados = [];
+        this.instantaneas = [];
         this.contador50 = contador50;
         this.resultadoActual = this.calcularResultado();
     }
@@ -40,7 +43,15 @@ export default class Partida {
     }
 
     get movimientos(): readonly Casilla[] {
+        return [...new Set(this.movimientosPosibles.map((movimiento) => movimiento.hasta))];
+    }
+
+    get movimientosLegales(): readonly Movimiento[] {
         return this.movimientosPosibles;
+    }
+
+    get historial(): readonly Movimiento[] {
+        return this.movimientosJugados;
     }
 
     get resultado(): Resultado {
@@ -71,28 +82,36 @@ export default class Partida {
     }
 
     mover(hasta: Casilla, promocion?: Pieza): Resultado | null {
-        if (this.terminada || this.seleccionada === undefined || !this.movimientosPosibles.includes(hasta)) {
+        if (this.terminada || this.seleccionada === undefined) {
             return null;
         }
 
-        const pieza = this.tableroActual.get(this.seleccionada);
-        const capturada = this.tableroActual.get(hasta);
-        const esAlPaso = pieza?.tipo === "Peon"
-            && this.seleccionada[0] !== hasta[0]
-            && capturada === undefined
-            && this.tableroActual.casillaAlPaso === hasta;
+        const candidatos = this.movimientosPosibles.filter((movimiento) => movimiento.hasta === hasta);
+        const movimiento = promocion
+            ? candidatos.find((candidato) => candidato.promocion === promocion)
+            : candidatos.find((candidato) => candidato.promocion === undefined)
+                ?? candidatos.find((candidato) => candidato.promocion === "Reina")
+                ?? candidatos[0];
 
-        this.historial.push({
+        if (!movimiento) {
+            return null;
+        }
+
+        const pieza = this.tableroActual.get(movimiento.desde);
+        const capturada = this.tableroActual.get(movimiento.hasta);
+
+        this.instantaneas.push({
             tablero: this.tableroActual.clonar(),
             turno: this.turnoActual,
             contador50: this.contador50,
             clave: this.clave(this.tableroActual, this.turnoActual)
         });
+        this.movimientosJugados.push(movimiento);
 
-        this.tableroActual.mover(this.seleccionada, hasta, promocion);
+        this.tableroActual.mover(movimiento);
         this.turnoActual = this.turnoActual === jugadores.blancas ? jugadores.negras : jugadores.blancas;
 
-        if (pieza?.tipo === "Peon" || capturada !== undefined || esAlPaso) {
+        if (pieza?.tipo === "Peon" || capturada !== undefined || movimiento.alPaso) {
             this.contador50 = 0;
         }
         else {
@@ -107,7 +126,7 @@ export default class Partida {
     }
 
     deshacer(): boolean {
-        const anterior = this.historial.pop();
+        const anterior = this.instantaneas.pop();
         if (!anterior) {
             return false;
         }
@@ -115,6 +134,7 @@ export default class Partida {
         this.tableroActual = anterior.tablero;
         this.turnoActual = anterior.turno;
         this.contador50 = anterior.contador50;
+        this.movimientosJugados.pop();
         this.seleccionada = undefined;
         this.movimientosPosibles = [];
         this.resultadoActual = this.calcularResultado();
@@ -127,7 +147,8 @@ export default class Partida {
         this.turnoActual = jugadores.blancas;
         this.seleccionada = undefined;
         this.movimientosPosibles = [];
-        this.historial = [];
+        this.movimientosJugados = [];
+        this.instantaneas = [];
         this.contador50 = 0;
         this.resultadoActual = "normal";
     }
@@ -153,7 +174,7 @@ export default class Partida {
 
     private hayRepeticion(): boolean {
         const clave = this.clave(this.tableroActual, this.turnoActual);
-        return this.historial.filter((instantanea) => instantanea.clave === clave).length >= 2;
+        return this.instantaneas.filter((instantanea) => instantanea.clave === clave).length >= 2;
     }
 
     private clave(tablero: Board, turno: Jugador): string {

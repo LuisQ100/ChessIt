@@ -23,7 +23,9 @@ function movimientos(board: Board, jugador: Jugador, casilla: Casilla): string[]
     if (!pieza) {
         throw new Error(`Sin pieza en ${casilla}`);
     }
-    return new Movimientos(jugador, board).obtenerMovimientos(pieza.tipo, casilla);
+    return new Movimientos(jugador, board)
+        .obtenerMovimientos(pieza.tipo, casilla)
+        .map((movimiento) => movimiento.hasta);
 }
 
 function estaEnJaque(board: Board, jugador: Jugador): boolean {
@@ -308,7 +310,7 @@ describe("Movimientos leyendo del Board", () => {
 
             expect(movimientos(board, jugadores.blancas, "e1")).toContain("g1");
 
-            board.mover("e1", "g1");
+            board.mover({ desde: "e1", hasta: "g1", enroque: "corto" });
 
             expect(board.get("g1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
             expect(board.get("f1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
@@ -325,7 +327,7 @@ describe("Movimientos leyendo del Board", () => {
 
             expect(movimientos(board, jugadores.blancas, "e1")).toContain("c1");
 
-            board.mover("e1", "c1");
+            board.mover({ desde: "e1", hasta: "c1", enroque: "largo" });
 
             expect(board.get("c1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
             expect(board.get("d1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
@@ -400,7 +402,7 @@ describe("Movimientos leyendo del Board", () => {
             expect(board.casillaAlPaso).toBe("d6");
             expect(movimientos(board, jugadores.blancas, "e5")).toContain("d6");
 
-            board.mover("e5", "d6");
+            board.mover({ desde: "e5", hasta: "d6", alPaso: true });
 
             expect(board.get("d6")).toEqual({ tipo: "Peon", jugador: jugadores.blancas });
             expect(board.get("d5")).toBeUndefined();
@@ -548,6 +550,48 @@ describe("Movimientos leyendo del Board", () => {
             ]);
 
             expect(new Movimientos(jugadores.blancas, board).resultado(board, jugadores.blancas)).toBe("tablas");
+        });
+    });
+
+    describe("movimientos estructurados", () => {
+        it("marca el enroque", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["h1", "Torre", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ], derechos(true));
+
+            expect(new Movimientos(jugadores.blancas, board).obtenerMovimientos("Rey", "e1"))
+                .toContainEqual({ desde: "e1", hasta: "g1", enroque: "corto" });
+        });
+
+        it("marca la captura al paso", () => {
+            const board = posicion([
+                ["e5", "Peon", jugadores.blancas],
+                ["d7", "Peon", jugadores.negras],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+            board.mover("d7", "d5");
+
+            expect(new Movimientos(jugadores.blancas, board).obtenerMovimientos("Peon", "e5"))
+                .toContainEqual({ desde: "e5", hasta: "d6", alPaso: true });
+        });
+
+        it("genera las cuatro promociones", () => {
+            const board = posicion([
+                ["a7", "Peon", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            const promociones = new Movimientos(jugadores.blancas, board)
+                .obtenerMovimientos("Peon", "a7")
+                .filter((movimiento) => movimiento.hasta === "a8")
+                .map((movimiento) => movimiento.promocion)
+                .sort();
+
+            expect(promociones).toEqual(["Alfil", "Caballo", "Reina", "Torre"]);
         });
     });
 });

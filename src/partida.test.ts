@@ -140,6 +140,7 @@ describe("Partida", () => {
         expect(partida.tablero.get("g1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
         expect(partida.tablero.get("f1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
         expect(partida.tablero.get("h1")).toBeUndefined();
+        expect(partida.historial[0]).toEqual({ desde: "e1", hasta: "g1", enroque: "corto" });
     });
 
     it("aplica la captura al paso", () => {
@@ -160,6 +161,7 @@ describe("Partida", () => {
 
         expect(partida.tablero.get("d6")).toEqual({ tipo: "Peon", jugador: jugadores.blancas });
         expect(partida.tablero.get("d5")).toBeUndefined();
+        expect(partida.historial).toContainEqual({ desde: "e5", hasta: "d6", alPaso: true });
     });
 
     it("declara tablas por material insuficiente", () => {
@@ -236,5 +238,33 @@ describe("Partida", () => {
         ciclo();
         expect(partida.resultado).toBe("tablas");
         expect(partida.terminada).toBe(true);
+    });
+
+    it("registra el historial de movimientos y lo deshace", () => {
+        const partida = new Partida();
+        partida.seleccionar("e2");
+        partida.mover("e4");
+
+        expect(partida.historial).toEqual([{ desde: "e2", hasta: "e4" }]);
+
+        partida.deshacer();
+        expect(partida.historial).toEqual([]);
+    });
+
+    it("expone las cuatro promociones y elige la indicada", () => {
+        const board = new Board();
+        board.set("a7", { tipo: "Peon", jugador: jugadores.blancas });
+        board.set("e1", { tipo: "Rey", jugador: jugadores.blancas });
+        board.set("e8", { tipo: "Rey", jugador: jugadores.negras });
+        const partida = new Partida(board);
+
+        partida.seleccionar("a7");
+
+        expect(partida.movimientos).toEqual(["a8"]);
+        expect(partida.movimientosLegales.filter((movimiento) => movimiento.hasta === "a8")).toHaveLength(4);
+
+        partida.mover("a8", "Caballo");
+
+        expect(partida.historial[0]).toEqual({ desde: "a7", hasta: "a8", promocion: "Caballo" });
     });
 });
