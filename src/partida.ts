@@ -10,7 +10,7 @@ interface Instantanea {
     clave: string;
 }
 
-export type MotivoFin = "mate" | "ahogado" | "tablas" | "rendicion" | "tablas-acordadas";
+export type MotivoFin = "mate" | "ahogado" | "tablas" | "rendicion" | "tablas-acordadas" | "tiempo";
 
 export interface FinPartida {
     motivo: MotivoFin;
@@ -31,7 +31,7 @@ export default class Partida {
     private instantaneas: Instantanea[];
     private resultadoActual: Resultado;
     private contador50: number;
-    private finManual?: "rendicion" | "tablas-acordadas";
+    private finManual?: "rendicion" | "tablas-acordadas" | "tiempo";
     private jugadorRendido?: Jugador;
 
     constructor(tablero: Board = Board.inicial(), turno: Jugador = jugadores.blancas, contador50: number = 0) {
@@ -81,6 +81,10 @@ export default class Partida {
             return { motivo: "rendicion", rendido: this.jugadorRendido, ganador: oponente(this.jugadorRendido) };
         }
 
+        if (this.finManual === "tiempo" && this.jugadorRendido !== undefined) {
+            return { motivo: "tiempo", rendido: this.jugadorRendido, ganador: oponente(this.jugadorRendido) };
+        }
+
         if (this.finManual === "tablas-acordadas") {
             return { motivo: "tablas-acordadas" };
         }
@@ -109,6 +113,16 @@ export default class Partida {
         }
 
         this.finManual = "tablas-acordadas";
+        return true;
+    }
+
+    agotarTiempo(jugador: Jugador): boolean {
+        if (this.terminada) {
+            return false;
+        }
+
+        this.finManual = "tiempo";
+        this.jugadorRendido = jugador;
         return true;
     }
 

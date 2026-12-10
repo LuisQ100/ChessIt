@@ -6,6 +6,14 @@ import type { Movimiento } from "./domain/movimiento";
 
 type Tema = "claro" | "oscuro";
 
+type PresetReloj = "sin-reloj" | "bullet-1-0" | "blitz-3-2" | "rapid-10-0" | "rapid-10-5" | "personalizado";
+
+interface ConfiguracionReloj {
+    sinReloj: boolean;
+    minutos: number;
+    incremento: number;
+}
+
 interface NotaAjedrez {
     etiqueta: string;
     titulo: string;
@@ -116,6 +124,16 @@ const NOTAS_GENERALES: NotaAjedrez[] = [
     { etiqueta: "FIGURA", titulo: "Paul Morphy", texto: "Genio del siglo XIX. Entendía el desarrollo y la iniciativa antes de que la teoría moderna existiera. Su juego aún se estudia." }
 ];
 
+const PRESETS: Record<Exclude<PresetReloj, "personalizado">, ConfiguracionReloj> = {
+    "sin-reloj": { sinReloj: true, minutos: 10, incremento: 0 },
+    "bullet-1-0": { sinReloj: false, minutos: 1, incremento: 0 },
+    "blitz-3-2": { sinReloj: false, minutos: 3, incremento: 2 },
+    "rapid-10-0": { sinReloj: false, minutos: 10, incremento: 0 },
+    "rapid-10-5": { sinReloj: false, minutos: 10, incremento: 5 }
+};
+
+const CONFIGURACION_INICIAL: ConfiguracionReloj = { ...PRESETS["sin-reloj"] };
+
 export default class TableroUI {
     private partida: Partida;
 
@@ -125,6 +143,10 @@ export default class TableroUI {
     private botonReiniciar: HTMLButtonElement;
     private botonRendirse: HTMLButtonElement;
     private botonTablas: HTMLButtonElement;
+    private botonIniciarPartida: HTMLButtonElement;
+    private selectPreset: HTMLSelectElement;
+    private inputTiempo: HTMLInputElement;
+    private inputIncremento: HTMLInputElement;
 
     private dialogoPromocion: HTMLDialogElement;
     private dialogoFin: HTMLDialogElement;
@@ -141,8 +163,17 @@ export default class TableroUI {
     private notaEtiqueta: HTMLElement;
     private notaTitulo: HTMLElement;
     private notaTexto: HTMLElement;
+    private relojBlancas: HTMLElement;
+    private relojNegras: HTMLElement;
 
     private resolverPromocion?: (pieza?: Pieza) => void;
+    private configuracion: ConfiguracionReloj = { ...CONFIGURACION_INICIAL };
+    private tiemposRestantes: Record<Jugador, number>;
+    private relojActivo: Jugador | null;
+    private ultimoTick = 0;
+    private intervaloReloj?: number;
+    private pausadoPorDialogo = false;
+    private historialRelojes: Array<{ tiempos: Record<Jugador, number>; relojActivo: Jugador | null }> = [];
 
     constructor(partida: Partida) {
         this.partida = partida;
@@ -153,6 +184,10 @@ export default class TableroUI {
         this.botonReiniciar = requireElement<HTMLButtonElement>("reiniciar");
         this.botonRendirse = requireElement<HTMLButtonElement>("rendirse");
         this.botonTablas = requireElement<HTMLButtonElement>("tablas");
+        this.botonIniciarPartida = requireElement<HTMLButtonElement>("iniciar-partida");
+        this.selectPreset = requireElement<HTMLSelectElement>("preset-tiempo");
+        this.inputTiempo = requireElement<HTMLInputElement>("tiempo-minutos");
+        this.inputIncremento = requireElement<HTMLInputElement>("incremento-segundos");
 
         this.dialogoPromocion = requireElement<HTMLDialogElement>("dialogo-promocion");
         this.dialogoFin = requireElement<HTMLDialogElement>("dialogo-fin");
@@ -169,12 +204,19 @@ export default class TableroUI {
         this.notaEtiqueta = requireElement<HTMLElement>("nota-etiqueta");
         this.notaTitulo = requireElement<HTMLElement>("nota-titulo");
         this.notaTexto = requireElement<HTMLElement>("nota-texto");
+        this.relojBlancas = requireElement<HTMLElement>("reloj-blancas");
+        this.relojNegras = requireElement<HTMLElement>("reloj-negras");
+
+        this.tiemposRestantes = this.crearTiemposIniciales();
+        this.relojActivo = null;
     }
 
     iniciar(): void {
         this.iniciarTema();
+        this.aplicarPreset("sin-reloj");
         this.conectarEventos();
         this.actualizar();
+        this.iniciarReloj();
     }
 
     private conectarEventos(): void {
@@ -187,6 +229,11 @@ export default class TableroUI {
         this.botonReiniciar.addEventListener("click", () => this.reiniciar());
         this.botonRendirse.addEventListener("click", () => this.abrirRendicion());
         this.botonTablas.addEventListener("click", () => this.abrirOfertaTablas());
+        this.botonIniciarPartida.addEventListener("click", () => this.iniciarPartida());
+
+        this.selectPreset.addEventListener("change", () => this.aplicarPreset(this.selectPreset.value as PresetReloj));
+        this.inputTiempo.addEventListener("input", () => this.marcarPersonalizado());
+        this.inputIncremento.addEventListener("input", () => this.marcarPersonalizado());
 
         this.dialogoPromocion.querySelectorAll<HTMLButtonElement>("[data-pieza]").forEach((boton) => {
             boton.addEventListener("click", () => this.cerrarPromocion(boton.dataset.pieza as Pieza));
@@ -221,16 +268,25 @@ export default class TableroUI {
         }
 
         if (this.partida.movimientos.includes(casilla.id)) {
-            const promocion = this.esPromocion(casilla.id) ? await this.pedirPromocion() : undefined;
+            const jugadorQueMueve = this.partida.turno;
+            const promocion = this.esPromocion(casilla.id) ? await this.pedirPromocion(jugadorQueMueve) : undefined;
             if (this.esPromocion(casilla.id) && promocion === undefined) {
                 return;
             }
 
+            this.historialRelojes.push({
+                tiempos: { ...this.tiemposRestantes },
+                relojActivo: this.relojActivo
+            });
+
             if (this.partida.mover(casilla.id, promocion) === null) {
+                this.historialRelojes.pop();
                 return;
             }
 
+            this.aplicarIncremento(jugadorQueMueve);
             this.actualizar();
+            this.sincronizarRelojTrasJugada();
             if (this.partida.terminada) {
                 this.mostrarFin();
             }
@@ -252,7 +308,13 @@ export default class TableroUI {
         return pieza?.tipo === "Peon" && (hasta[1] === "1" || hasta[1] === "8");
     }
 
-    private pedirPromocion(): Promise<Pieza | undefined> {
+    private pedirPromocion(jugador: Jugador): Promise<Pieza | undefined> {
+        this.dialogoPromocion.querySelectorAll<HTMLElement>("[data-pieza][data-jugador]").forEach((icono) => {
+            icono.dataset.jugador = String(jugador);
+        });
+
+        this.pausadoPorDialogo = true;
+        this.ultimoTick = Date.now();
         return new Promise((resolve) => {
             this.resolverPromocion = resolve;
             this.dialogoPromocion.showModal();
@@ -261,6 +323,8 @@ export default class TableroUI {
 
     private cerrarPromocion(pieza?: Pieza): void {
         this.dialogoPromocion.close();
+        this.pausadoPorDialogo = false;
+        this.ultimoTick = Date.now();
         const resolver = this.resolverPromocion;
         this.resolverPromocion = undefined;
         resolver?.(pieza);
@@ -268,6 +332,15 @@ export default class TableroUI {
 
     private deshacer(): void {
         if (this.partida.deshacer()) {
+            const relojAnterior = this.historialRelojes.pop();
+            if (relojAnterior) {
+                this.tiemposRestantes = { ...relojAnterior.tiempos };
+                this.relojActivo = relojAnterior.relojActivo;
+                this.ultimoTick = Date.now();
+            }
+            if (this.dialogoFin.open) {
+                this.dialogoFin.close();
+            }
             this.actualizar();
         }
     }
@@ -277,6 +350,17 @@ export default class TableroUI {
         if (this.dialogoFin.open) {
             this.dialogoFin.close();
         }
+        this.reiniciarRelojes();
+        this.actualizar();
+    }
+
+    private iniciarPartida(): void {
+        this.configuracion = this.leerConfiguracion();
+        this.partida.reiniciar();
+        if (this.dialogoFin.open) {
+            this.dialogoFin.close();
+        }
+        this.reiniciarRelojes();
         this.actualizar();
     }
 
@@ -290,6 +374,8 @@ export default class TableroUI {
         this.dialogoRendicion.close();
         if (this.partida.rendirse()) {
             this.actualizar();
+            this.detenerReloj();
+            this.actualizarRelojes();
             this.mostrarFin();
         }
     }
@@ -307,6 +393,8 @@ export default class TableroUI {
         this.dialogoTablas.close();
         if (this.partida.acordarTablas()) {
             this.actualizar();
+            this.detenerReloj();
+            this.actualizarRelojes();
             this.mostrarFin();
         }
     }
@@ -338,6 +426,8 @@ export default class TableroUI {
                 return ["Rendición", `Se rindieron ${this.lado(fin.rendido)}. Ganaron ${this.lado(fin.ganador)}.`];
             case "tablas-acordadas":
                 return ["Tablas", "Los jugadores acordaron tablas."];
+            case "tiempo":
+                return ["Tiempo agotado", `Se acabó el tiempo de ${this.lado(fin.rendido)}. Ganaron ${this.lado(fin.ganador)}.`];
         }
     }
 
@@ -359,6 +449,7 @@ export default class TableroUI {
         this.actualizarHistorial();
         this.actualizarCapturas();
         this.actualizarNota();
+        this.actualizarRelojes();
     }
 
     private aplicarEstado(): void {
@@ -430,6 +521,8 @@ export default class TableroUI {
                 return `Rendición · Ganaron ${fin.ganador === jugadores.blancas ? "las blancas" : "las negras"}`;
             case "tablas-acordadas":
                 return "Tablas acordadas";
+            case "tiempo":
+                return `Tiempo · Ganaron ${fin.ganador === jugadores.blancas ? "las blancas" : "las negras"}`;
         }
     }
 
@@ -644,7 +737,160 @@ export default class TableroUI {
                     titulo: "Tablas acordadas",
                     texto: "Ambos jugadores reconocen el equilibrio. Acordar tablas es un desenlace común entre posiciones donde ninguno puede progresar."
                 };
+            case "tiempo":
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Tiempo agotado",
+                    texto: "El reloj también es parte de la partida. Quedarse sin tiempo decide el resultado cuando la posición aún estaba en juego."
+                };
         }
+    }
+
+    private iniciarReloj(): void {
+        this.detenerReloj();
+        this.relojActivo = null;
+        this.ultimoTick = Date.now();
+        this.intervaloReloj = window.setInterval(() => this.tickReloj(), 250);
+        this.actualizarRelojes();
+    }
+
+    private tickReloj(): void {
+        if (this.configuracion.sinReloj || this.relojActivo === null || this.partida.terminada || this.pausadoPorDialogo) {
+            this.ultimoTick = Date.now();
+            return;
+        }
+
+        const ahora = Date.now();
+        const transcurrido = ahora - this.ultimoTick;
+        this.ultimoTick = ahora;
+
+        this.tiemposRestantes[this.relojActivo] = Math.max(0, this.tiemposRestantes[this.relojActivo] - transcurrido);
+        this.actualizarRelojes();
+
+        if (this.tiemposRestantes[this.relojActivo] === 0) {
+            const agotado = this.relojActivo;
+            this.detenerReloj();
+            if (this.partida.agotarTiempo(agotado)) {
+                this.actualizar();
+                this.mostrarFin();
+            }
+        }
+    }
+
+    private sincronizarRelojTrasJugada(): void {
+        if (this.configuracion.sinReloj || this.partida.terminada) {
+            this.detenerReloj();
+            this.actualizarRelojes();
+            return;
+        }
+
+        // El reloj empieza a correr después del primer movimiento.
+        this.relojActivo = this.partida.turno;
+        this.ultimoTick = Date.now();
+        this.actualizarRelojes();
+    }
+
+    private reiniciarRelojes(): void {
+        this.tiemposRestantes = this.crearTiemposIniciales();
+        this.relojActivo = null;
+        this.ultimoTick = Date.now();
+        this.pausadoPorDialogo = false;
+        this.historialRelojes = [];
+        this.actualizarRelojes();
+    }
+
+    private detenerReloj(): void {
+        this.relojActivo = null;
+    }
+
+    private actualizarRelojes(): void {
+        if (this.configuracion.sinReloj) {
+            this.relojBlancas.textContent = "--:--";
+            this.relojNegras.textContent = "--:--";
+            this.relojBlancas.classList.remove("panel__reloj--agotado", "panel__reloj--activo");
+            this.relojNegras.classList.remove("panel__reloj--agotado", "panel__reloj--activo");
+            this.relojBlancas.classList.add("panel__reloj--inactivo");
+            this.relojNegras.classList.add("panel__reloj--inactivo");
+            return;
+        }
+
+        this.relojBlancas.classList.remove("panel__reloj--inactivo");
+        this.relojNegras.classList.remove("panel__reloj--inactivo");
+        this.relojBlancas.textContent = this.formatearTiempo(this.tiemposRestantes[jugadores.blancas]);
+        this.relojNegras.textContent = this.formatearTiempo(this.tiemposRestantes[jugadores.negras]);
+        this.relojBlancas.classList.toggle("panel__reloj--agotado", this.tiemposRestantes[jugadores.blancas] === 0);
+        this.relojNegras.classList.toggle("panel__reloj--agotado", this.tiemposRestantes[jugadores.negras] === 0);
+        this.relojBlancas.classList.toggle("panel__reloj--activo", this.relojActivo === jugadores.blancas && !this.partida.terminada);
+        this.relojNegras.classList.toggle("panel__reloj--activo", this.relojActivo === jugadores.negras && !this.partida.terminada);
+    }
+
+    private formatearTiempo(ms: number): string {
+        const totalSegundos = Math.ceil(ms / 1000);
+        const minutos = Math.floor(totalSegundos / 60);
+        const segundos = totalSegundos % 60;
+        return `${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
+    }
+
+    private crearTiemposIniciales(): Record<Jugador, number> {
+        const tiempo = this.configuracion.sinReloj ? 0 : this.configuracion.minutos * 60 * 1000;
+        return {
+            [jugadores.blancas]: tiempo,
+            [jugadores.negras]: tiempo
+        };
+    }
+
+    private aplicarIncremento(jugador: Jugador): void {
+        if (this.configuracion.sinReloj || this.configuracion.incremento <= 0) {
+            return;
+        }
+
+        this.tiemposRestantes[jugador] += this.configuracion.incremento * 1000;
+    }
+
+    private aplicarPreset(preset: PresetReloj): void {
+        if (preset === "personalizado") {
+            this.actualizarEstadoInputs();
+            return;
+        }
+
+        const configuracion = PRESETS[preset];
+        this.inputTiempo.value = String(configuracion.minutos);
+        this.inputIncremento.value = String(configuracion.incremento);
+        this.actualizarEstadoInputs();
+    }
+
+    private marcarPersonalizado(): void {
+        if (this.selectPreset.value !== "sin-reloj") {
+            this.selectPreset.value = "personalizado";
+        }
+        this.actualizarEstadoInputs();
+    }
+
+    private leerConfiguracion(): ConfiguracionReloj {
+        const preset = this.selectPreset.value as PresetReloj;
+        if (preset === "sin-reloj") {
+            return { ...PRESETS["sin-reloj"] };
+        }
+
+        const minutos = this.leerNumero(this.inputTiempo, 1, 180, 10);
+        const incremento = this.leerNumero(this.inputIncremento, 0, 60, 0);
+        this.inputTiempo.value = String(minutos);
+        this.inputIncremento.value = String(incremento);
+        return { sinReloj: false, minutos, incremento };
+    }
+
+    private leerNumero(input: HTMLInputElement, min: number, max: number, defecto: number): number {
+        const valor = Number.parseInt(input.value, 10);
+        if (Number.isNaN(valor)) {
+            return defecto;
+        }
+        return Math.min(max, Math.max(min, valor));
+    }
+
+    private actualizarEstadoInputs(): void {
+        const sinReloj = this.selectPreset.value === "sin-reloj";
+        this.inputTiempo.disabled = sinReloj;
+        this.inputIncremento.disabled = sinReloj;
     }
 
     private iniciarTema(): void {

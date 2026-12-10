@@ -186,7 +186,7 @@ img {
     width: 44px;
     height: 44px;
     background: var(--color-primario);
-    color: #F5F1E8;
+    color: var(--color-superficie);
     border-radius: 2px;
 }
 
@@ -405,6 +405,10 @@ html[data-tema="oscuro"] .aplicacion__linea {
     color: #5D6872;
 }
 
+.panel__seccion--controles .panel__etiqueta {
+    margin-bottom: 18px;
+}
+
 html[data-tema="oscuro"] .panel {
     border-color: var(--color-borde);
 }
@@ -502,6 +506,20 @@ html[data-tema="oscuro"] .panel__emblema {
     font-variant-numeric: tabular-nums;
     line-height: 1;
     letter-spacing: 0.01em;
+    transition: background-color var(--transicion), box-shadow var(--transicion), color var(--transicion);
+}
+
+.panel__reloj--activo {
+    box-shadow: 0 0 0 2px rgba(166, 128, 96, 0.45);
+}
+
+.panel__reloj--agotado {
+    background: #8B4A42;
+    color: #FFF8F6;
+}
+
+.panel__reloj--inactivo {
+    opacity: 0.72;
 }
 
 /* Turno */

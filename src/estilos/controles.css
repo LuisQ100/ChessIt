@@ -117,6 +117,72 @@
     outline-color: #A45F65;
 }
 
+.boton--ancho {
+    width: 100%;
+    margin: 16px 0;
+}
+
+/* Configuración de reloj */
+.configuracion {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.configuracion__fila {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.configuracion__campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.configuracion__etiqueta {
+    font-size: 0.72rem;
+    font-weight: var(--peso-fuerte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #5D6872;
+}
+
+.configuracion__control {
+    min-width: 0;
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid #B8BDB8;
+    border-radius: 4px;
+    background: #F8F5EF;
+    color: #243342;
+    font: inherit;
+    font-size: 0.92rem;
+}
+
+.configuracion__control:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #EFEAE2;
+}
+
+html[data-tema="oscuro"] .configuracion__etiqueta {
+    color: var(--color-texto-secundario);
+}
+
+html[data-tema="oscuro"] .configuracion__control {
+    background: #2B3D4B;
+    border-color: var(--color-borde);
+    color: var(--color-texto);
+}
+
+html[data-tema="oscuro"] .configuracion__control:disabled {
+    background: #243441;
+}
+
 html[data-tema="oscuro"] .boton {
     border-color: #5E6D78;
     color: #D4DADF;

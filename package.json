@@ -1,13 +1,11 @@
 {
-  "name": "expressjs",
+  "name": "chessit",
   "version": "1.0.0",
-  "description": "",
+  "description": "Local two-player chess web app built with TypeScript, Express, Vite, and Pug.",
+  "private": true,
   "main": "index.ts",
   "dependencies": {
     "express": "^4.18.2",
-    "expressjs": "^1.0.1",
-    "hbs": "^4.2.0",
-    "path": "^0.12.7",
     "pug": "^3.0.2"
   },
   "devDependencies": {
@@ -27,7 +25,6 @@
     "typecheck:watch": "tsc -p tsconfig.json --watch",
     "typecheck:server": "tsc -p tsconfig.server.json"
   },
-  "author": "",
   "license": "Apache-2.0",
   "type": "commonjs"
 }

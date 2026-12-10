@@ -85,23 +85,30 @@ html(lang='es' data-tablero='clasico')
                             span.panel__turno-indicador(aria-hidden='true')
                             span#turno-texto.panel__turno-texto Turno: Blancas
 
-                    .panel__seccion.panel__seccion--historial
-                        p.panel__etiqueta HISTORIAL DE MOVIMIENTOS
-                        #historial.panel__historial(aria-live='polite' aria-label='Historial de movimientos')
-                            p.panel__historial-vacio La partida está por comenzar.
-
-                    .panel__seccion.panel__seccion--capturas
-                        p.panel__etiqueta PIEZAS CAPTURADAS
-                        .panel__capturas
-                            .panel__capturas-fila
-                                span.panel__capturas-nombre Blancas
-                                #capturas-blancas.panel__capturas-lista(aria-label='Piezas blancas capturadas')
-                            .panel__capturas-fila
-                                span.panel__capturas-nombre Negras
-                                #capturas-negras.panel__capturas-lista(aria-label='Piezas negras capturadas')
 
                     .panel__seccion.panel__seccion--controles
                         p.panel__etiqueta CONTROLES
+
+                        .configuracion
+                            label.configuracion__campo
+                                span.configuracion__etiqueta Preset
+                                select#preset-tiempo.configuracion__control
+                                    option(value='sin-reloj' selected) Sin reloj
+                                    option(value='bullet-1-0') Bullet 1+0
+                                    option(value='blitz-3-2') Blitz 3+2
+                                    option(value='rapid-10-0') Rapid 10+0
+                                    option(value='rapid-10-5') Rapid 10+5
+                                    option(value='personalizado') Personalizado
+                            .configuracion__fila
+                                label.configuracion__campo
+                                    span.configuracion__etiqueta Tiempo (min)
+                                    input#tiempo-minutos.configuracion__control(type='number' min='1' max='180' step='1' value='10' disabled)
+                                label.configuracion__campo
+                                    span.configuracion__etiqueta Incremento (seg)
+                                    input#incremento-segundos.configuracion__control(type='number' min='0' max='60' step='1' value='0' disabled)
+
+                        button#iniciar-partida.boton.boton--primario.boton--ancho(type='button') Iniciar partida
+
                         .controles
                             button#deshacer.boton.boton--control(type='button' aria-label='Deshacer' title='Deshacer')
                                 span.boton__icono(aria-hidden='true')
@@ -130,6 +137,22 @@ html(lang='es' data-tablero='clasico')
                                         path(d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z')
                                         line(x1='4' x2='4' y1='22' y2='15')
                                 span.visualmente-oculto Rendirse
+
+                    .panel__seccion.panel__seccion--capturas
+                        p.panel__etiqueta PIEZAS CAPTURADAS
+                        .panel__capturas
+                            .panel__capturas-fila
+                                span.panel__capturas-nombre Blancas
+                                #capturas-blancas.panel__capturas-lista(aria-label='Piezas blancas capturadas')
+                            .panel__capturas-fila
+                                span.panel__capturas-nombre Negras
+                                #capturas-negras.panel__capturas-lista(aria-label='Piezas negras capturadas')
+
+                    .panel__seccion.panel__seccion--historial
+                        p.panel__etiqueta HISTORIAL DE MOVIMIENTOS
+                        #historial.panel__historial(aria-live='polite' aria-label='Historial de movimientos')
+                            p.panel__historial-vacio La partida está por comenzar.
+
 
         dialog#dialogo-promocion.dialogo
             h2.dialogo__titulo Promocionar peón
