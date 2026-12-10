@@ -1,5 +1,5 @@
-import { jugadores, type Jugador, type Pieza } from "./domain/types";
-import GameState from "./game_state";
+import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import type Board from "./board";
 import { getBoardSquares, getSquare } from "./dom";
 
 const imagenes: Record<Jugador, Record<Pieza, string>> = {
@@ -21,14 +21,14 @@ const imagenes: Record<Jugador, Record<Pieza, string>> = {
     }
 };
 
-export function renderTablero(): void {
+export function renderTablero(board: Board): void {
     getBoardSquares().forEach((square) => {
         square.style.backgroundImage = "";
         square.removeAttribute("data-pieza");
         square.removeAttribute("data-jugador");
     });
 
-    GameState.tablero.piezas().forEach(({ casilla, pieza }) => {
+    board.piezas().forEach(({ casilla, pieza }) => {
         const square = getSquare(casilla);
         if (!square) {
             return;
@@ -38,5 +38,18 @@ export function renderTablero(): void {
         square.style.backgroundSize = "contain";
         square.setAttribute("data-pieza", pieza.tipo);
         square.setAttribute("data-jugador", String(pieza.jugador));
+    });
+}
+
+export function resaltarMovimientos(movimientos: readonly Casilla[]): void {
+    getBoardSquares().forEach((casilla) => {
+        casilla.style.backgroundColor = "";
+    });
+
+    movimientos.forEach((movimiento) => {
+        const casilla = getSquare(movimiento);
+        if (casilla) {
+            casilla.style.backgroundColor = "rgb(0, 204, 102)";
+        }
     });
 }

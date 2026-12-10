@@ -1,22 +1,17 @@
 import { columnas, filas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
 import type Board from "./board";
-import GameState from "./game_state";
 
 export type Resultado = "normal" | "jaque" | "mate" | "ahogado";
 
 export default class Movimientos {
     jugador: Jugador;
     rival: Jugador;
-    private tableroPropio?: Board;
+    private tablero: Board;
 
-    constructor(jugador: Jugador, tablero?: Board) {
+    constructor(jugador: Jugador, tablero: Board) {
         this.jugador = jugador;
         this.rival = jugador === jugadores.blancas ? jugadores.negras : jugadores.blancas;
-        this.tableroPropio = tablero;
-    }
-
-    private get tablero(): Board {
-        return this.tableroPropio ?? GameState.tablero;
+        this.tablero = tablero;
     }
 
     obtenerMovimientos(tipo: Pieza, casilla: Casilla): string[] {
