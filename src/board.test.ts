@@ -77,4 +77,73 @@ describe("Board", () => {
 
         expect(board.rey(jugadores.blancas)).toBeUndefined();
     });
+
+    it("inicia con derechos de enroque y sin captura al paso", () => {
+        const board = Board.inicial();
+
+        expect(board.derechosEnroque[jugadores.blancas]).toEqual({ corto: true, largo: true });
+        expect(board.derechosEnroque[jugadores.negras]).toEqual({ corto: true, largo: true });
+        expect(board.casillaAlPaso).toBeUndefined();
+    });
+
+    it("un avance doble de peón habilita la captura al paso y el siguiente movimiento la borra", () => {
+        const board = Board.inicial();
+
+        board.mover("e2", "e4");
+        expect(board.casillaAlPaso).toBe("e3");
+
+        board.mover("g8", "f6");
+        expect(board.casillaAlPaso).toBeUndefined();
+    });
+
+    it("mover el rey quita sus derechos de enroque", () => {
+        const board = Board.inicial();
+        board.mover("e2", "e4");
+        board.mover("e1", "e2");
+
+        expect(board.derechosEnroque[jugadores.blancas]).toEqual({ corto: false, largo: false });
+        expect(board.derechosEnroque[jugadores.negras]).toEqual({ corto: true, largo: true });
+    });
+
+    it("mover una torre quita su derecho de enroque", () => {
+        const board = Board.inicial();
+        board.mover("h1", "h3");
+
+        expect(board.derechosEnroque[jugadores.blancas]).toEqual({ corto: false, largo: true });
+    });
+
+    it("capturar una torre quita el derecho de enroque de su dueño", () => {
+        const board = Board.inicial();
+        board.mover("a1", "a8");
+
+        expect(board.derechosEnroque[jugadores.blancas]).toEqual({ corto: true, largo: false });
+        expect(board.derechosEnroque[jugadores.negras]).toEqual({ corto: true, largo: false });
+    });
+
+    it("enrocar mueve también la torre", () => {
+        const board = posicion([
+            ["e1", "Rey", jugadores.blancas],
+            ["h1", "Torre", jugadores.blancas]
+        ]);
+
+        board.mover("e1", "g1");
+
+        expect(board.get("g1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
+        expect(board.get("f1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
+        expect(board.get("h1")).toBeUndefined();
+        expect(board.get("e1")).toBeUndefined();
+    });
+
+    it("clonar copia derechos y captura al paso", () => {
+        const board = Board.inicial();
+        board.mover("e2", "e4");
+        const copia = board.clonar();
+
+        copia.mover("e1", "e2");
+
+        expect(board.derechosEnroque[jugadores.blancas].corto).toBe(true);
+        expect(copia.derechosEnroque[jugadores.blancas].corto).toBe(false);
+        expect(board.casillaAlPaso).toBe("e3");
+        expect(copia.casillaAlPaso).toBeUndefined();
+    });
 });

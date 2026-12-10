@@ -39,9 +39,17 @@ export default class Movimientos {
     }
 
     esLegal(desde: Casilla, hasta: Casilla): boolean {
-        const copia = this.tablero.clonar();
-        copia.mover(desde, hasta);
-        return !this.estaEnJaque(copia, this.jugador);
+        const pieza = this.tablero.get(desde);
+        const esPromocion = pieza?.tipo === "Peon" && (hasta[1] === "1" || hasta[1] === "8");
+        const promociones: Array<Pieza | undefined> = esPromocion
+            ? ["Reina", "Torre", "Alfil", "Caballo"]
+            : [undefined];
+
+        return promociones.some((promocion) => {
+            const copia = this.tablero.clonar();
+            copia.mover(desde, hasta, promocion);
+            return !this.estaEnJaque(copia, this.jugador);
+        });
     }
 
     estaEnJaque(tablero: Board, jugador: Jugador): boolean {
@@ -204,6 +212,22 @@ export default class Movimientos {
             }
         }
 
+        const alPaso = this.tablero.casillaAlPaso;
+        if (alPaso) {
+            const columnaObjetivo = columnas.indexOf(alPaso[0]);
+            const filaObjetivo = filas.indexOf(alPaso[1]);
+            const peonCapturado = this.tablero.get(columnas[columnaObjetivo] + filas[fila]);
+
+            if (
+                filaObjetivo === fila + incremento
+                && Math.abs(columnaObjetivo - columna) === 1
+                && peonCapturado?.tipo === "Peon"
+                && peonCapturado.jugador === this.rival
+            ) {
+                movimientos.push(alPaso);
+            }
+        }
+
         return movimientos;
     }
 
@@ -279,7 +303,48 @@ export default class Movimientos {
             }
         }
 
+        const origen = columnas[columna] + filas[fila];
+        if (this.puedeEnrocar(origen, true)) {
+            movimientosRey.push(columnas[columna + 2] + filas[fila]);
+        }
+        if (this.puedeEnrocar(origen, false)) {
+            movimientosRey.push(columnas[columna - 2] + filas[fila]);
+        }
+
         return movimientosRey;
+    }
+
+    private puedeEnrocar(origen: Casilla, corto: boolean): boolean {
+        const rey = this.tablero.get(origen);
+        if (!rey || rey.tipo !== "Rey") {
+            return false;
+        }
+
+        const jugador = rey.jugador;
+        const filaInicial = jugador === jugadores.blancas ? "1" : "8";
+        if (origen !== "e" + filaInicial) {
+            return false;
+        }
+
+        const derechos = this.tablero.derechosEnroque[jugador];
+        if (corto ? !derechos.corto : !derechos.largo) {
+            return false;
+        }
+
+        const torre = this.tablero.get((corto ? "h" : "a") + filaInicial);
+        if (!torre || torre.tipo !== "Torre" || torre.jugador !== jugador) {
+            return false;
+        }
+
+        const vacias = corto ? ["f", "g"] : ["b", "c", "d"];
+        if (vacias.some((columna) => this.tablero.get(columna + filaInicial) !== undefined)) {
+            return false;
+        }
+
+        const rival = jugador === jugadores.blancas ? jugadores.negras : jugadores.blancas;
+        const camino = corto ? ["e", "f", "g"] : ["e", "d", "c"];
+
+        return camino.every((columna) => !this.esCasillaAtacada(this.tablero, columna + filaInicial, rival));
     }
 
     ataquesRey(columna: number, fila: number): string[] {

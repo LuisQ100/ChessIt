@@ -2,6 +2,7 @@ import { estados, jugadores } from "./domain/types";
 import StateHandler from "./state_handler";
 import GameState from "./game_state";
 import { getBoardSquares } from "./dom";
+import { renderTablero } from "./render";
 
 
 
@@ -16,8 +17,7 @@ beginGame();
 function beginGame(): void {
         console.log("prueba");
 
-    stateBlancas.setPieces();
-    stateNegras.setPieces();
+    renderTablero();
 
     getBoardSquares().forEach((casilla) => {
         casilla.addEventListener("click", clickCasillas);

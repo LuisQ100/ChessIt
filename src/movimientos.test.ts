@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import Board from "./board";
+import Board, { type Derechos } from "./board";
 import Movimientos from "./movimientos";
 import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
 
 type PiezaColocada = [Casilla, Pieza, Jugador];
 
-function posicion(piezas: PiezaColocada[]): Board {
-    const board = new Board();
+function derechos(cortoBlancas = false, largoBlancas = false, cortoNegras = false, largoNegras = false): Derechos {
+    return {
+        [jugadores.blancas]: { corto: cortoBlancas, largo: largoBlancas },
+        [jugadores.negras]: { corto: cortoNegras, largo: largoNegras }
+    };
+}
+
+function posicion(piezas: PiezaColocada[], derechosEnroque?: Derechos): Board {
+    const board = new Board(undefined, derechosEnroque);
     piezas.forEach(([casilla, tipo, jugador]) => board.set(casilla, { tipo, jugador }));
     return board;
 }
@@ -288,6 +295,186 @@ describe("Movimientos leyendo del Board", () => {
             expect(new Movimientos(jugadores.negras, mate).tieneMovimientosLegales()).toBe(false);
             expect(new Movimientos(jugadores.negras, ahogado).tieneMovimientosLegales()).toBe(false);
             expect(new Movimientos(jugadores.blancas, Board.inicial()).tieneMovimientosLegales()).toBe(true);
+        });
+    });
+
+    describe("enroque", () => {
+        it("el enroque corto mueve rey y torre", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["h1", "Torre", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ], derechos(true));
+
+            expect(movimientos(board, jugadores.blancas, "e1")).toContain("g1");
+
+            board.mover("e1", "g1");
+
+            expect(board.get("g1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
+            expect(board.get("f1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
+            expect(board.get("h1")).toBeUndefined();
+            expect(board.get("e1")).toBeUndefined();
+        });
+
+        it("el enroque largo mueve rey y torre", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["a1", "Torre", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ], derechos(false, true));
+
+            expect(movimientos(board, jugadores.blancas, "e1")).toContain("c1");
+
+            board.mover("e1", "c1");
+
+            expect(board.get("c1")).toEqual({ tipo: "Rey", jugador: jugadores.blancas });
+            expect(board.get("d1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
+            expect(board.get("a1")).toBeUndefined();
+        });
+
+        it("no enroca estando en jaque", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["h1", "Torre", jugadores.blancas],
+                ["e8", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ], derechos(true));
+
+            expect(movimientos(board, jugadores.blancas, "e1")).not.toContain("g1");
+        });
+
+        it("no enroca si el rey pasa por una casilla atacada", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["h1", "Torre", jugadores.blancas],
+                ["f8", "Torre", jugadores.negras],
+                ["a8", "Rey", jugadores.negras]
+            ], derechos(true));
+
+            expect(movimientos(board, jugadores.blancas, "e1")).not.toContain("g1");
+        });
+
+        it("no enroca con una pieza entre rey y torre", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["h1", "Torre", jugadores.blancas],
+                ["g1", "Caballo", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ], derechos(true));
+
+            expect(movimientos(board, jugadores.blancas, "e1")).not.toContain("g1");
+        });
+
+        it("no enroca sin derechos", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["h1", "Torre", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            expect(movimientos(board, jugadores.blancas, "e1")).not.toContain("g1");
+        });
+
+        it("el enroque largo exige vacía la casilla de la torre", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["a1", "Torre", jugadores.blancas],
+                ["b1", "Caballo", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ], derechos(false, true));
+
+            expect(movimientos(board, jugadores.blancas, "e1")).not.toContain("c1");
+        });
+    });
+
+    describe("captura al paso", () => {
+        it("captura el peón que acaba de avanzar dos casillas", () => {
+            const board = posicion([
+                ["e5", "Peon", jugadores.blancas],
+                ["d7", "Peon", jugadores.negras],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            board.mover("d7", "d5");
+            expect(board.casillaAlPaso).toBe("d6");
+            expect(movimientos(board, jugadores.blancas, "e5")).toContain("d6");
+
+            board.mover("e5", "d6");
+
+            expect(board.get("d6")).toEqual({ tipo: "Peon", jugador: jugadores.blancas });
+            expect(board.get("d5")).toBeUndefined();
+        });
+
+        it("también funciona para las negras", () => {
+            const board = posicion([
+                ["e4", "Peon", jugadores.negras],
+                ["d2", "Peon", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            board.mover("d2", "d4");
+
+            expect(movimientos(board, jugadores.negras, "e4")).toContain("d3");
+        });
+
+        it("solo se puede capturar al paso inmediatamente", () => {
+            const board = posicion([
+                ["e5", "Peon", jugadores.blancas],
+                ["d7", "Peon", jugadores.negras],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            board.mover("d7", "d5");
+            board.mover("e1", "f1");
+
+            expect(board.casillaAlPaso).toBeUndefined();
+            expect(movimientos(board, jugadores.blancas, "e5")).not.toContain("d6");
+        });
+    });
+
+    describe("promoción", () => {
+        it("el peón corona en la última fila y por defecto es reina", () => {
+            const board = posicion([
+                ["a7", "Peon", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            expect(movimientos(board, jugadores.blancas, "a7")).toContain("a8");
+
+            board.mover("a7", "a8");
+
+            expect(board.get("a8")).toEqual({ tipo: "Reina", jugador: jugadores.blancas });
+        });
+
+        it("permite elegir la pieza", () => {
+            const board = posicion([
+                ["a7", "Peon", jugadores.blancas],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            board.mover("a7", "a8", "Caballo");
+
+            expect(board.get("a8")).toEqual({ tipo: "Caballo", jugador: jugadores.blancas });
+        });
+
+        it("corona capturando", () => {
+            const board = posicion([
+                ["a7", "Peon", jugadores.blancas],
+                ["b8", "Torre", jugadores.negras],
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            expect(movimientos(board, jugadores.blancas, "a7")).toContain("b8");
+
+            board.mover("a7", "b8", "Alfil");
+
+            expect(board.get("b8")).toEqual({ tipo: "Alfil", jugador: jugadores.blancas });
         });
     });
 });

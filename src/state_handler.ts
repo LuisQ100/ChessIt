@@ -1,10 +1,10 @@
 import { estados, jugadores, type Estado, type Jugador, type Pieza } from "./domain/types";
 import Movimientos from "./movimientos";
 import GameState from "./game_state";
-import { getEventSquare, getSquare, requireSquare } from "./dom";
+import { getEventSquare, getSquare } from "./dom";
+import { renderTablero } from "./render";
 
 export default class StateHandler {
-    images : Record<Pieza, string>;
     jugador: Jugador;
     miMovimiento: Estado;
     turnoRival: Estado;
@@ -16,38 +16,6 @@ export default class StateHandler {
 
         this.miMovimiento = jugadores.blancas === jugador ? estados.movimientoBlancas : estados.movimientoNegras
         this.turnoRival = jugadores.blancas === jugador ? estados.turnoNegras : estados.turnoBlancas
-
-        if (jugador === jugadores.blancas) {
-            this.images = {
-                "Torre": "White R.ico",
-                "Caballo": "White N.ico",
-                "Alfil": "White B.ico",
-                "Rey": "White K.ico",
-                "Reina": "White Q.ico",
-                "Peon": "White P.ico"
-            }
-        }
-        else {
-            this.images = {
-                "Torre": "Black R.ico",
-                "Caballo": "Black N.ico",
-                "Alfil": "Black B.ico",
-                "Rey": "Black K.ico",
-                "Reina": "Black Q.ico",
-                "Peon": "Black P.ico"
-            };
-        }
-
-    }
-
-    setPieces(): void {
-        GameState.tablero.piezasDe(this.jugador).forEach(({ casilla, pieza }) => {
-            const square = requireSquare(casilla);
-            square.style.backgroundImage = 'url("' + 'img/' + this.images[pieza.tipo] + '")';
-            square.style.backgroundSize = "contain";
-            square.setAttribute("data-pieza", pieza.tipo);
-            square.setAttribute("data-jugador", String(pieza.jugador));
-        });
     }
 
     posiblesMovimientos(siguientesMovimientos: string[]): void {
@@ -125,23 +93,25 @@ export default class StateHandler {
         GameState.selectedPiece = casilla.id;
     }
 
-    move(from: string, to: string): void {
-        let casilla: HTMLElement;
-        let image: string;
+    private pedirPromocion(): Pieza {
+        const eleccion = prompt("Promocionar a: Reina, Torre, Alfil o Caballo", "Reina");
 
+        switch (eleccion?.trim().toLowerCase()) {
+            case "torre": return "Torre";
+            case "alfil": return "Alfil";
+            case "caballo": return "Caballo";
+            default: return "Reina";
+        }
+    }
+
+    move(from: string, to: string): void {
         const piezaEnTablero = GameState.tablero.get(from);
         if (!piezaEnTablero) {
             return;
         }
 
-        const { tipo: pieza, jugador } = piezaEnTablero;
-
-        casilla = requireSquare(from);
-        image = casilla.style.backgroundImage;
-
-        casilla.removeAttribute("data-pieza");
-        casilla.removeAttribute("data-jugador");
-        casilla.style.backgroundImage = "";
+        const esPromocion = piezaEnTablero.tipo === "Peon" && (to[1] === "1" || to[1] === "8");
+        const promocion = esPromocion ? this.pedirPromocion() : undefined;
 
         GameState.movimientosBlancas.forEach((mov) => {
             const casilla = getSquare(mov);
@@ -151,13 +121,8 @@ export default class StateHandler {
         });
         GameState.movimientosBlancas = [];
 
-        casilla = requireSquare(to);
-        casilla.style.backgroundImage = image;
-        casilla.style.backgroundSize = "contain";
-        casilla.setAttribute("data-pieza", pieza);
-        casilla.setAttribute("data-jugador", jugador.toString());
-
-        GameState.tablero.mover(from, to);
+        GameState.tablero.mover(from, to, promocion);
+        renderTablero();
     }
 
 }
