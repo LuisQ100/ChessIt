@@ -65,6 +65,7 @@ export default class TableroUI {
         switch (resultado) {
             case "mate": alert("Jaque Mate"); break;
             case "ahogado": alert("Tablas"); break;
+            case "tablas": alert("Tablas"); break;
             case "jaque": alert("Jaque"); break;
         }
     }

@@ -477,4 +477,77 @@ describe("Movimientos leyendo del Board", () => {
             expect(board.get("b8")).toEqual({ tipo: "Alfil", jugador: jugadores.blancas });
         });
     });
+
+    describe("material insuficiente", () => {
+        const esInsuficiente = (board: Board): boolean =>
+            new Movimientos(jugadores.blancas, board).esMaterialInsuficiente(board);
+
+        it("rey contra rey", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]))).toBe(true);
+        });
+
+        it("rey y alfil contra rey", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["c1", "Alfil", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]))).toBe(true);
+        });
+
+        it("rey y caballo contra rey", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["b1", "Caballo", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]))).toBe(true);
+        });
+
+        it("alfiles del mismo color", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["c1", "Alfil", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras],
+                ["f4", "Alfil", jugadores.negras]
+            ]))).toBe(true);
+        });
+
+        it("alfiles de distinto color", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["c1", "Alfil", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras],
+                ["c8", "Alfil", jugadores.negras]
+            ]))).toBe(false);
+        });
+
+        it("no es insuficiente con peón", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["e2", "Peon", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]))).toBe(false);
+        });
+
+        it("no es insuficiente con dos caballos", () => {
+            expect(esInsuficiente(posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["b1", "Caballo", jugadores.blancas],
+                ["g1", "Caballo", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]))).toBe(false);
+        });
+
+        it("resultado es tablas por material insuficiente", () => {
+            const board = posicion([
+                ["e1", "Rey", jugadores.blancas],
+                ["c1", "Alfil", jugadores.blancas],
+                ["e8", "Rey", jugadores.negras]
+            ]);
+
+            expect(new Movimientos(jugadores.blancas, board).resultado(board, jugadores.blancas)).toBe("tablas");
+        });
+    });
 });

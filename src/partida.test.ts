@@ -161,4 +161,80 @@ describe("Partida", () => {
         expect(partida.tablero.get("d6")).toEqual({ tipo: "Peon", jugador: jugadores.blancas });
         expect(partida.tablero.get("d5")).toBeUndefined();
     });
+
+    it("declara tablas por material insuficiente", () => {
+        const board = new Board();
+        board.set("e1", { tipo: "Rey", jugador: jugadores.blancas });
+        board.set("c1", { tipo: "Alfil", jugador: jugadores.blancas });
+        board.set("e8", { tipo: "Rey", jugador: jugadores.negras });
+        const partida = new Partida(board);
+
+        expect(partida.resultado).toBe("tablas");
+        expect(partida.terminada).toBe(true);
+    });
+
+    it("declara tablas a los 100 medios movimientos sin peón ni captura", () => {
+        const board = new Board();
+        board.set("e1", { tipo: "Rey", jugador: jugadores.blancas });
+        board.set("a1", { tipo: "Torre", jugador: jugadores.blancas });
+        board.set("e8", { tipo: "Rey", jugador: jugadores.negras });
+        const partida = new Partida(board, jugadores.blancas, 99);
+
+        partida.seleccionar("a1");
+
+        expect(partida.mover("a2")).toBe("tablas");
+        expect(partida.terminada).toBe(true);
+    });
+
+    it("deshacer restaura el contador de 50 movimientos", () => {
+        const board = new Board();
+        board.set("e1", { tipo: "Rey", jugador: jugadores.blancas });
+        board.set("a1", { tipo: "Torre", jugador: jugadores.blancas });
+        board.set("e8", { tipo: "Rey", jugador: jugadores.negras });
+        const partida = new Partida(board, jugadores.blancas, 99);
+
+        partida.seleccionar("a1");
+        partida.mover("a2");
+        partida.deshacer();
+
+        expect(partida.resultado).toBe("normal");
+        expect(partida.terminada).toBe(false);
+        expect(partida.turno).toBe(jugadores.blancas);
+        expect(partida.tablero.get("a1")).toEqual({ tipo: "Torre", jugador: jugadores.blancas });
+    });
+
+    it("un movimiento de peón reinicia el contador de 50", () => {
+        const board = new Board();
+        board.set("e1", { tipo: "Rey", jugador: jugadores.blancas });
+        board.set("e2", { tipo: "Peon", jugador: jugadores.blancas });
+        board.set("e8", { tipo: "Rey", jugador: jugadores.negras });
+        const partida = new Partida(board, jugadores.blancas, 99);
+
+        partida.seleccionar("e2");
+
+        expect(partida.mover("e3")).toBe("normal");
+        expect(partida.terminada).toBe(false);
+    });
+
+    it("declara tablas por triple repetición", () => {
+        const partida = new Partida();
+
+        const ciclo = (): void => {
+            partida.seleccionar("g1");
+            partida.mover("f3");
+            partida.seleccionar("g8");
+            partida.mover("f6");
+            partida.seleccionar("f3");
+            partida.mover("g1");
+            partida.seleccionar("f6");
+            partida.mover("g8");
+        };
+
+        ciclo();
+        expect(partida.terminada).toBe(false);
+
+        ciclo();
+        expect(partida.resultado).toBe("tablas");
+        expect(partida.terminada).toBe(true);
+    });
 });

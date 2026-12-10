@@ -1,7 +1,7 @@
 import { columnas, filas, jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
 import type Board from "./board";
 
-export type Resultado = "normal" | "jaque" | "mate" | "ahogado";
+export type Resultado = "normal" | "jaque" | "mate" | "ahogado" | "tablas";
 
 export default class Movimientos {
     jugador: Jugador;
@@ -80,7 +80,43 @@ export default class Movimientos {
             return enJaque ? "mate" : "ahogado";
         }
 
+        if (this.esMaterialInsuficiente(tablero)) {
+            return "tablas";
+        }
+
         return enJaque ? "jaque" : "normal";
+    }
+
+    esMaterialInsuficiente(tablero: Board): boolean {
+        const noReyes = tablero.piezas()
+            .filter(({ pieza }) => pieza.tipo !== "Rey")
+            .map(({ casilla, pieza }) => ({ casilla, ...pieza }));
+
+        if (noReyes.some(({ tipo }) => tipo === "Peon" || tipo === "Torre" || tipo === "Reina")) {
+            return false;
+        }
+
+        if (noReyes.length === 0) {
+            return true;
+        }
+
+        if (noReyes.length === 1) {
+            return noReyes[0].tipo === "Alfil" || noReyes[0].tipo === "Caballo";
+        }
+
+        if (noReyes.length === 2 && noReyes.every(({ tipo }) => tipo === "Alfil")) {
+            const [primero, segundo] = noReyes;
+            if (primero.jugador === segundo.jugador) {
+                return false;
+            }
+
+            const colorCasilla = (casilla: Casilla): number =>
+                (columnas.indexOf(casilla[0]) + filas.indexOf(casilla[1])) % 2;
+
+            return colorCasilla(primero.casilla) === colorCasilla(segundo.casilla);
+        }
+
+        return false;
     }
 
     getRivalAtacks(tipo: Pieza, casilla: Casilla): string[] {
