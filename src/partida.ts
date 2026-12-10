@@ -10,6 +10,18 @@ interface Instantanea {
     clave: string;
 }
 
+export type MotivoFin = "mate" | "ahogado" | "tablas" | "rendicion" | "tablas-acordadas";
+
+export interface FinPartida {
+    motivo: MotivoFin;
+    ganador?: Jugador;
+    rendido?: Jugador;
+}
+
+function oponente(jugador: Jugador): Jugador {
+    return jugador === jugadores.blancas ? jugadores.negras : jugadores.blancas;
+}
+
 export default class Partida {
     private tableroActual: Board;
     private turnoActual: Jugador;
@@ -19,6 +31,8 @@ export default class Partida {
     private instantaneas: Instantanea[];
     private resultadoActual: Resultado;
     private contador50: number;
+    private finManual?: "rendicion" | "tablas-acordadas";
+    private jugadorRendido?: Jugador;
 
     constructor(tablero: Board = Board.inicial(), turno: Jugador = jugadores.blancas, contador50: number = 0) {
         this.tableroActual = tablero;
@@ -59,9 +73,43 @@ export default class Partida {
     }
 
     get terminada(): boolean {
-        return this.resultadoActual === "mate"
-            || this.resultadoActual === "ahogado"
-            || this.resultadoActual === "tablas";
+        return this.fin !== null;
+    }
+
+    get fin(): FinPartida | null {
+        if (this.finManual === "rendicion" && this.jugadorRendido !== undefined) {
+            return { motivo: "rendicion", rendido: this.jugadorRendido, ganador: oponente(this.jugadorRendido) };
+        }
+
+        if (this.finManual === "tablas-acordadas") {
+            return { motivo: "tablas-acordadas" };
+        }
+
+        switch (this.resultadoActual) {
+            case "mate": return { motivo: "mate", ganador: oponente(this.turnoActual) };
+            case "ahogado": return { motivo: "ahogado" };
+            case "tablas": return { motivo: "tablas" };
+            default: return null;
+        }
+    }
+
+    rendirse(): boolean {
+        if (this.terminada) {
+            return false;
+        }
+
+        this.finManual = "rendicion";
+        this.jugadorRendido = this.turnoActual;
+        return true;
+    }
+
+    acordarTablas(): boolean {
+        if (this.terminada) {
+            return false;
+        }
+
+        this.finManual = "tablas-acordadas";
+        return true;
     }
 
     seleccionar(casilla: Casilla): boolean {
@@ -135,6 +183,8 @@ export default class Partida {
         this.turnoActual = anterior.turno;
         this.contador50 = anterior.contador50;
         this.movimientosJugados.pop();
+        this.finManual = undefined;
+        this.jugadorRendido = undefined;
         this.seleccionada = undefined;
         this.movimientosPosibles = [];
         this.resultadoActual = this.calcularResultado();
@@ -151,6 +201,8 @@ export default class Partida {
         this.instantaneas = [];
         this.contador50 = 0;
         this.resultadoActual = "normal";
+        this.finManual = undefined;
+        this.jugadorRendido = undefined;
     }
 
     private calcularResultado(): Resultado {

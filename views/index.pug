@@ -1,18 +1,65 @@
 doctype
-html(lang='es')
+html(lang='es' data-tablero='clasico')
     head
         meta(charset='utf-8')
+        meta(name='viewport' content='width=device-width, initial-scale=1')
         title Chessito
-        link(rel="stylesheet", href="styles/style.css")
+        link(rel="stylesheet", href="/src/estilos/style.css")
     body
-        div(class='grid-container' id="tablero") 
-            each row in [8,7,6,5,4,3,2,1]
-                each col,index in ['a','b','c','d','e','f','g','h']
-                    -var cordenada = row + index;
-                    if cordenada%2==0
-                        div(class="white " id=col+row)=col+row
-                    else 
-                        div(class="black " id=col+row)=col+row
-        
-    script(type="module" src="/@vite/client")
-    script(type="module" src="/src/main.ts")
+        header.barra
+            h1.barra__titulo Chessito
+            button#tema.boton(type='button') Oscuro
+        main.aplicacion
+            section.tablero-contenedor
+                div#tablero.tablero
+                    each row in [8,7,6,5,4,3,2,1]
+                        each col,index in ['a','b','c','d','e','f','g','h']
+                            -var esClara = (row + index) % 2 === 0;
+                            div(id=col+row class=['casilla', esClara ? 'casilla--clara' : 'casilla--oscura'] data-fila=row data-columna=col)
+                                if index === 0
+                                    span.coordenada.coordenada--fila= row
+                                if row === 1
+                                    span.coordenada.coordenada--columna= col
+                div.controles
+                    button#deshacer.boton(type='button') Deshacer
+                    button#reiniciar.boton(type='button') Reiniciar
+                    button#rendirse.boton.boton--peligro(type='button') Rendirse
+                    button#tablas.boton(type='button') Ofrecer tablas
+        dialog#dialogo-promocion.dialogo
+            h2.dialogo__titulo Promocionar peón
+            p.dialogo__texto Elige la pieza:
+            div.promocion
+                button.promocion__opcion(type='button' data-pieza='Reina')
+                    span.promocion__icono ♛
+                    span Reina
+                button.promocion__opcion(type='button' data-pieza='Torre')
+                    span.promocion__icono ♜
+                    span Torre
+                button.promocion__opcion(type='button' data-pieza='Alfil')
+                    span.promocion__icono ♝
+                    span Alfil
+                button.promocion__opcion(type='button' data-pieza='Caballo')
+                    span.promocion__icono ♞
+                    span Caballo
+            div.dialogo__acciones
+                button#promocion-cancelar.boton(type='button') Cancelar
+        dialog#dialogo-fin.dialogo
+            h2#fin-titulo.dialogo__titulo
+            p#fin-texto.dialogo__texto
+            div.dialogo__acciones
+                button#fin-reiniciar.boton.boton--primario(type='button') Reiniciar
+                button#fin-cerrar.boton(type='button') Cerrar
+        dialog#dialogo-rendicion.dialogo
+            h2.dialogo__titulo Rendirse
+            p.dialogo__texto ¿Seguro que quieres rendirte?
+            div.dialogo__acciones
+                button#rendicion-cancelar.boton(type='button') Cancelar
+                button#rendicion-confirmar.boton.boton--peligro(type='button') Rendirse
+        dialog#dialogo-tablas.dialogo
+            h2.dialogo__titulo Oferta de tablas
+            p#tablas-texto.dialogo__texto
+            div.dialogo__acciones
+                button#tablas-rechazar.boton(type='button') Rechazar
+                button#tablas-aceptar.boton.boton--primario(type='button') Aceptar
+        script(type="module" src="/@vite/client")
+        script(type="module" src="/src/main.ts")

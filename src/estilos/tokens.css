@@ -1,0 +1,120 @@
+:root {
+    color-scheme: light;
+
+    /* Tablero: tema clásico */
+    --tablero-clara: #eeeed2;
+    --tablero-oscura: #769656;
+    --tablero-borde: #4f6538;
+    --tablero-coordenada: rgba(0, 0, 0, .55);
+
+    /* Resaltados: translúcidos para verse en casilla clara y oscura */
+    --resaltado-seleccion: rgba(255, 215, 0, .45);
+    --resaltado-destino: rgba(20, 85, 30, .35);
+    --resaltado-captura: rgba(200, 40, 40, .35);
+    --resaltado-ultimo: rgba(255, 215, 0, .25);
+    --resaltado-jaque: rgba(220, 30, 30, .45);
+
+    /* Superficies y texto */
+    --fondo: #f5f6f8;
+    --superficie: #ffffff;
+    --superficie-elevada: #ffffff;
+    --borde: #d8dce3;
+    --texto: #1b1f24;
+    --texto-suave: #5c6670;
+    --texto-inverso: #ffffff;
+    --superposicion: rgba(15, 23, 42, .45);
+
+    /* Acento y estados */
+    --acento: #2f6f45;
+    --acento-hover: #265738;
+    --exito: #2e7d32;
+    --aviso: #b26a00;
+    --peligro: #c62828;
+
+    /* Tipografía: solo fuentes del sistema */
+    --fuente-base: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --texto-xs: .75rem;
+    --texto-sm: .875rem;
+    --texto-md: 1rem;
+    --texto-lg: 1.25rem;
+    --texto-xl: 1.75rem;
+    --peso-normal: 400;
+    --peso-medio: 600;
+    --peso-fuerte: 700;
+    --linea-compacta: 1.2;
+    --linea-normal: 1.5;
+
+    /* Espaciado: base 4px */
+    --esp-1: .25rem;
+    --esp-2: .5rem;
+    --esp-3: .75rem;
+    --esp-4: 1rem;
+    --esp-5: 1.5rem;
+    --esp-6: 2rem;
+    --esp-8: 3rem;
+
+    /* Radios */
+    --radio-sm: 4px;
+    --radio-md: 8px;
+    --radio-lg: 12px;
+    --radio-full: 999px;
+
+    /* Sombras */
+    --sombra-sm: 0 1px 2px rgba(15, 23, 42, .08);
+    --sombra-md: 0 4px 12px rgba(15, 23, 42, .12);
+    --sombra-lg: 0 12px 32px rgba(15, 23, 42, .18);
+
+    /* Dimensiones */
+    --tablero-max: 44rem;
+    --barra-alto: 3.5rem;
+
+    /* Movimiento */
+    --dur-rapida: 120ms;
+    --dur-normal: 200ms;
+    --dur-lenta: 320ms;
+    --easing: cubic-bezier(.2, .8, .2, 1);
+
+    /* Capas */
+    --z-tablero: 0;
+    --z-resaltado: 1;
+    --z-piezas: 2;
+    --z-controles: 10;
+    --z-dialogo: 100;
+}
+
+[data-tema="oscuro"] {
+    color-scheme: dark;
+
+    --fondo: #12161b;
+    --superficie: #1b2129;
+    --superficie-elevada: #232b34;
+    --borde: #333d48;
+    --texto: #eef2f6;
+    --texto-suave: #9aa6b2;
+    --superposicion: rgba(0, 0, 0, .65);
+
+    --acento: #5aa777;
+    --acento-hover: #74bd8e;
+    --exito: #66bb6a;
+    --aviso: #e0a040;
+    --peligro: #ef5350;
+
+    --sombra-sm: 0 1px 2px rgba(0, 0, 0, .4);
+    --sombra-md: 0 4px 12px rgba(0, 0, 0, .45);
+    --sombra-lg: 0 12px 32px rgba(0, 0, 0, .55);
+}
+
+/* Temas de tablero: solo cambian los tokens del tablero. */
+[data-tablero="madera"] {
+    --tablero-clara: #f0d9b5;
+    --tablero-oscura: #b58863;
+    --tablero-borde: #7a5a3a;
+    --tablero-coordenada: rgba(60, 40, 20, .6);
+}
+
+[data-tablero="azul"] {
+    --tablero-clara: #dee3e6;
+    --tablero-oscura: #8ca2ad;
+    --tablero-borde: #5b7280;
+    --tablero-coordenada: rgba(20, 40, 50, .6);
+}

@@ -1,0 +1,65 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    background-color: var(--fondo);
+    color: var(--texto);
+    font-family: var(--fuente-base);
+    font-size: var(--texto-md);
+    line-height: var(--linea-normal);
+    transition: background-color var(--dur-normal) var(--easing), color var(--dur-normal) var(--easing);
+}
+
+button {
+    font: inherit;
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+}
+
+.barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-4);
+    padding: var(--esp-3) var(--esp-5);
+    border-bottom: 1px solid var(--borde);
+    background: var(--superficie);
+    transition: background-color var(--dur-normal) var(--easing), border-color var(--dur-normal) var(--easing);
+}
+
+.barra__titulo {
+    margin: 0;
+    font-size: var(--texto-lg);
+    font-weight: var(--peso-fuerte);
+    letter-spacing: -.01em;
+}
+
+.aplicacion {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--esp-4);
+    padding: var(--esp-5) var(--esp-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 1ms !important;
+        animation-duration: 1ms !important;
+    }
+}

@@ -267,4 +267,37 @@ describe("Partida", () => {
 
         expect(partida.historial[0]).toEqual({ desde: "a7", hasta: "a8", promocion: "Caballo" });
     });
+
+    it("termina por rendición y bloquea la partida", () => {
+        const partida = new Partida();
+
+        expect(partida.rendirse()).toBe(true);
+        expect(partida.fin).toEqual({
+            motivo: "rendicion",
+            rendido: jugadores.blancas,
+            ganador: jugadores.negras
+        });
+        expect(partida.terminada).toBe(true);
+        expect(partida.seleccionar("e2")).toBe(false);
+        expect(partida.rendirse()).toBe(false);
+    });
+
+    it("termina en tablas acordadas", () => {
+        const partida = new Partida();
+
+        expect(partida.acordarTablas()).toBe(true);
+        expect(partida.fin).toEqual({ motivo: "tablas-acordadas" });
+        expect(partida.terminada).toBe(true);
+    });
+
+    it("reiniciar limpia el final manual", () => {
+        const partida = new Partida();
+        partida.rendirse();
+
+        partida.reiniciar();
+
+        expect(partida.fin).toBeNull();
+        expect(partida.terminada).toBe(false);
+        expect(partida.turno).toBe(jugadores.blancas);
+    });
 });

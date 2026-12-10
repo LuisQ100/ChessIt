@@ -1,0 +1,93 @@
+.tablero-contenedor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+    width: min(92vw, 70vh, var(--tablero-max));
+}
+
+.tablero {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--tablero-borde);
+    border-radius: var(--radio-md);
+    box-shadow: var(--sombra-md);
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.casilla {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    cursor: pointer;
+    transition: box-shadow var(--dur-rapida) var(--easing);
+}
+
+.casilla--clara {
+    background-color: var(--tablero-clara);
+}
+
+.casilla--oscura {
+    background-color: var(--tablero-oscura);
+}
+
+.coordenada {
+    position: absolute;
+    z-index: var(--z-resaltado);
+    font-size: clamp(.5rem, 1.4vmin, .7rem);
+    font-weight: var(--peso-medio);
+    line-height: 1;
+    color: var(--tablero-coordenada);
+    pointer-events: none;
+}
+
+.coordenada--fila {
+    top: 2px;
+    left: 3px;
+}
+
+.coordenada--columna {
+    right: 3px;
+    bottom: 2px;
+}
+
+/* Estados del tablero */
+.casilla--ultimo {
+    box-shadow: inset 0 0 0 999px var(--resaltado-ultimo);
+}
+
+.casilla--seleccionada {
+    box-shadow: inset 0 0 0 999px var(--resaltado-seleccion);
+}
+
+.casilla--jaque {
+    box-shadow: inset 0 0 0 999px var(--resaltado-jaque);
+}
+
+.casilla--destino::after,
+.casilla--captura::after {
+    content: "";
+    position: absolute;
+    z-index: var(--z-resaltado);
+    border-radius: var(--radio-full);
+    pointer-events: none;
+}
+
+.casilla--destino::after {
+    width: 26%;
+    height: 26%;
+    background: var(--resaltado-destino);
+}
+
+.casilla--captura::after {
+    inset: 6%;
+    border: clamp(3px, .6vmin, 6px) solid var(--resaltado-captura);
+}

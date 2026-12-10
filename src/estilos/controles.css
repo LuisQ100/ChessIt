@@ -1,0 +1,52 @@
+.controles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--esp-2);
+}
+
+.boton {
+    padding: var(--esp-2) var(--esp-4);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-md);
+    background: var(--superficie);
+    color: var(--texto);
+    font-weight: var(--peso-medio);
+    cursor: pointer;
+    transition:
+        background-color var(--dur-rapida) var(--easing),
+        border-color var(--dur-rapida) var(--easing),
+        transform var(--dur-rapida) var(--easing);
+}
+
+.boton:hover:not(:disabled) {
+    border-color: var(--acento);
+}
+
+.boton:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.boton:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.boton--primario {
+    border-color: var(--acento);
+    background: var(--acento);
+    color: var(--texto-inverso);
+}
+
+.boton--primario:hover:not(:disabled) {
+    background: var(--acento-hover);
+    border-color: var(--acento-hover);
+}
+
+.boton--peligro {
+    color: var(--peligro);
+}
+
+.boton--peligro:hover:not(:disabled) {
+    border-color: var(--peligro);
+}
