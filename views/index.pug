@@ -69,7 +69,7 @@ html(lang='es' data-tablero='clasico')
                                     span.pieza.pieza--emblema(data-pieza='Rey' data-jugador='0')
                                 .panel__jugador-texto
                                     span.panel__nombre Blancas
-                                    span.panel__subtitulo Tú
+                                    span#subtitulo-blancas.panel__subtitulo Jugador
                             span#reloj-blancas.panel__reloj(aria-label='Tiempo blancas') 10:00
                         .panel__jugador
                             .panel__jugador-identidad
@@ -77,7 +77,7 @@ html(lang='es' data-tablero='clasico')
                                     span.pieza.pieza--emblema(data-pieza='Rey' data-jugador='1')
                                 .panel__jugador-texto
                                     span.panel__nombre Negras
-                                    span.panel__subtitulo Oponente
+                                    span#subtitulo-negras.panel__subtitulo Jugador
                             span#reloj-negras.panel__reloj(aria-label='Tiempo negras') 10:00
 
                     .panel__seccion.panel__seccion--turno
@@ -90,6 +90,16 @@ html(lang='es' data-tablero='clasico')
                         p.panel__etiqueta CONTROLES
 
                         .configuracion
+                            label.configuracion__campo
+                                span.configuracion__etiqueta Oponente
+                                select#modo-oponente.configuracion__control
+                                    option(value='humano' selected) 2 jugadores
+                                    option(value='computadora') Computadora
+                            label#campo-lado-humano.configuracion__campo(style='display:none')
+                                span.configuracion__etiqueta Jugar como
+                                select#lado-humano.configuracion__control
+                                    option(value='0' selected) Blancas
+                                    option(value='1') Negras
                             label.configuracion__campo
                                 span.configuracion__etiqueta Preset
                                 select#preset-tiempo.configuracion__control

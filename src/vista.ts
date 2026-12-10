@@ -1,12 +1,14 @@
 import Partida, { type FinPartida } from "./partida";
 import { getBoardSquares, getEventSquare, getSquare, requireElement } from "./dom";
 import { renderTablero } from "./render";
+import { elegirMovimiento } from "./ia";
 import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
 import type { Movimiento } from "./domain/movimiento";
 
 type Tema = "claro" | "oscuro";
 
 type PresetReloj = "sin-reloj" | "bullet-1-0" | "blitz-3-2" | "rapid-10-0" | "rapid-10-5" | "personalizado";
+type ModoOponente = "humano" | "computadora";
 
 interface ConfiguracionReloj {
     sinReloj: boolean;
@@ -133,6 +135,7 @@ const PRESETS: Record<Exclude<PresetReloj, "personalizado">, ConfiguracionReloj>
 };
 
 const CONFIGURACION_INICIAL: ConfiguracionReloj = { ...PRESETS["sin-reloj"] };
+const PROFUNDIDAD_IA = 3;
 
 export default class TableroUI {
     private partida: Partida;
@@ -145,6 +148,9 @@ export default class TableroUI {
     private botonTablas: HTMLButtonElement;
     private botonIniciarPartida: HTMLButtonElement;
     private selectPreset: HTMLSelectElement;
+    private selectOponente: HTMLSelectElement;
+    private selectLado: HTMLSelectElement;
+    private campoLado: HTMLElement;
     private inputTiempo: HTMLInputElement;
     private inputIncremento: HTMLInputElement;
 
@@ -165,6 +171,8 @@ export default class TableroUI {
     private notaTexto: HTMLElement;
     private relojBlancas: HTMLElement;
     private relojNegras: HTMLElement;
+    private subtituloBlancas: HTMLElement;
+    private subtituloNegras: HTMLElement;
 
     private resolverPromocion?: (pieza?: Pieza) => void;
     private configuracion: ConfiguracionReloj = { ...CONFIGURACION_INICIAL };
@@ -174,6 +182,11 @@ export default class TableroUI {
     private intervaloReloj?: number;
     private pausadoPorDialogo = false;
     private historialRelojes: Array<{ tiempos: Record<Jugador, number>; relojActivo: Jugador | null }> = [];
+
+    private modoOponente: ModoOponente = "humano";
+    private ladoHumano: Jugador = jugadores.blancas;
+    private pensando = false;
+    private turnoIAProgramado = 0;
 
     constructor(partida: Partida) {
         this.partida = partida;
@@ -186,6 +199,9 @@ export default class TableroUI {
         this.botonTablas = requireElement<HTMLButtonElement>("tablas");
         this.botonIniciarPartida = requireElement<HTMLButtonElement>("iniciar-partida");
         this.selectPreset = requireElement<HTMLSelectElement>("preset-tiempo");
+        this.selectOponente = requireElement<HTMLSelectElement>("modo-oponente");
+        this.selectLado = requireElement<HTMLSelectElement>("lado-humano");
+        this.campoLado = requireElement<HTMLElement>("campo-lado-humano");
         this.inputTiempo = requireElement<HTMLInputElement>("tiempo-minutos");
         this.inputIncremento = requireElement<HTMLInputElement>("incremento-segundos");
 
@@ -206,6 +222,8 @@ export default class TableroUI {
         this.notaTexto = requireElement<HTMLElement>("nota-texto");
         this.relojBlancas = requireElement<HTMLElement>("reloj-blancas");
         this.relojNegras = requireElement<HTMLElement>("reloj-negras");
+        this.subtituloBlancas = requireElement<HTMLElement>("subtitulo-blancas");
+        this.subtituloNegras = requireElement<HTMLElement>("subtitulo-negras");
 
         this.tiemposRestantes = this.crearTiemposIniciales();
         this.relojActivo = null;
@@ -214,6 +232,7 @@ export default class TableroUI {
     iniciar(): void {
         this.iniciarTema();
         this.aplicarPreset("sin-reloj");
+        this.actualizarOpcionesOponente();
         this.conectarEventos();
         this.actualizar();
         this.iniciarReloj();
@@ -232,6 +251,7 @@ export default class TableroUI {
         this.botonIniciarPartida.addEventListener("click", () => this.iniciarPartida());
 
         this.selectPreset.addEventListener("change", () => this.aplicarPreset(this.selectPreset.value as PresetReloj));
+        this.selectOponente.addEventListener("change", () => this.actualizarOpcionesOponente());
         this.inputTiempo.addEventListener("input", () => this.marcarPersonalizado());
         this.inputIncremento.addEventListener("input", () => this.marcarPersonalizado());
 
@@ -261,9 +281,21 @@ export default class TableroUI {
             .addEventListener("click", () => this.aceptarTablas());
     }
 
+    private esTurnoHumano(): boolean {
+        if (this.partida.terminada) {
+            return false;
+        }
+
+        return this.modoOponente === "humano" || this.partida.turno === this.ladoHumano;
+    }
+
+    private ladoComputadora(): Jugador {
+        return this.ladoHumano === jugadores.blancas ? jugadores.negras : jugadores.blancas;
+    }
+
     private async click(event: MouseEvent): Promise<void> {
         const casilla = getEventSquare(event);
-        if (!casilla || this.partida.terminada) {
+        if (!casilla || this.partida.terminada || this.pensando || !this.esTurnoHumano()) {
             return;
         }
 
@@ -290,11 +322,85 @@ export default class TableroUI {
             if (this.partida.terminada) {
                 this.mostrarFin();
             }
+            else {
+                this.programarMovimientoIA();
+            }
             return;
         }
 
         if (this.partida.seleccionar(casilla.id)) {
             this.aplicarEstado();
+        }
+    }
+
+    private programarMovimientoIA(): void {
+        if (this.modoOponente !== "computadora" || this.partida.terminada || this.esTurnoHumano() || this.pensando) {
+            return;
+        }
+
+        this.pensando = true;
+        this.actualizarTurno();
+        this.actualizarControles();
+
+        const turnoProgramado = ++this.turnoIAProgramado;
+        window.setTimeout(() => {
+            if (turnoProgramado !== this.turnoIAProgramado) {
+                return;
+            }
+
+            this.ejecutarMovimientoIA(turnoProgramado);
+        }, 180);
+    }
+
+    private ejecutarMovimientoIA(turnoProgramado: number): void {
+        if (turnoProgramado !== this.turnoIAProgramado) {
+            return;
+        }
+
+        if (this.modoOponente !== "computadora" || this.partida.terminada || this.esTurnoHumano()) {
+            this.pensando = false;
+            this.actualizarTurno();
+            this.actualizarControles();
+            return;
+        }
+
+        const movimiento = elegirMovimiento(this.partida.tablero, this.partida.turno, PROFUNDIDAD_IA);
+        if (!movimiento) {
+            this.pensando = false;
+            this.actualizarTurno();
+            this.actualizarControles();
+            return;
+        }
+
+        const jugadorQueMueve = this.partida.turno;
+
+        if (!this.partida.seleccionar(movimiento.desde)) {
+            this.pensando = false;
+            this.actualizarTurno();
+            this.actualizarControles();
+            return;
+        }
+
+        this.historialRelojes.push({
+            tiempos: { ...this.tiemposRestantes },
+            relojActivo: this.relojActivo
+        });
+
+        if (this.partida.mover(movimiento.hasta, movimiento.promocion) === null) {
+            this.historialRelojes.pop();
+            this.pensando = false;
+            this.actualizarTurno();
+            this.actualizarControles();
+            return;
+        }
+
+        this.aplicarIncremento(jugadorQueMueve);
+        this.pensando = false;
+        this.actualizar();
+        this.sincronizarRelojTrasJugada();
+
+        if (this.partida.terminada) {
+            this.mostrarFin();
         }
     }
 
@@ -331,7 +437,13 @@ export default class TableroUI {
     }
 
     private deshacer(): void {
+        if (this.pensando) {
+            return;
+        }
+
         if (this.partida.deshacer()) {
+            this.turnoIAProgramado++;
+            this.pensando = false;
             const relojAnterior = this.historialRelojes.pop();
             if (relojAnterior) {
                 this.tiemposRestantes = { ...relojAnterior.tiempos };
@@ -342,36 +454,50 @@ export default class TableroUI {
                 this.dialogoFin.close();
             }
             this.actualizar();
+            // Nota: al deshacer una sola jugada en modo computadora puede quedar turno de la IA;
+            // en ese caso la IA responderá de inmediato (comportamiento intencional: deshacer = 1 jugada).
+            this.programarMovimientoIA();
         }
     }
 
     private reiniciar(): void {
+        this.turnoIAProgramado++;
+        this.pensando = false;
         this.partida.reiniciar();
         if (this.dialogoFin.open) {
             this.dialogoFin.close();
         }
         this.reiniciarRelojes();
         this.actualizar();
+        this.programarMovimientoIA();
     }
 
     private iniciarPartida(): void {
         this.configuracion = this.leerConfiguracion();
+        this.modoOponente = this.selectOponente.value === "computadora" ? "computadora" : "humano";
+        const lado = this.selectLado.value;
+        this.ladoHumano = lado === "1" ? jugadores.negras : jugadores.blancas;
+        this.turnoIAProgramado++;
+        this.pensando = false;
         this.partida.reiniciar();
         if (this.dialogoFin.open) {
             this.dialogoFin.close();
         }
         this.reiniciarRelojes();
         this.actualizar();
+        this.programarMovimientoIA();
     }
 
     private abrirRendicion(): void {
-        if (!this.partida.terminada) {
+        if (!this.partida.terminada && !this.pensando) {
             this.dialogoRendicion.showModal();
         }
     }
 
     private confirmarRendicion(): void {
         this.dialogoRendicion.close();
+        this.turnoIAProgramado++;
+        this.pensando = false;
         if (this.partida.rendirse()) {
             this.actualizar();
             this.detenerReloj();
@@ -381,7 +507,7 @@ export default class TableroUI {
     }
 
     private abrirOfertaTablas(): void {
-        if (this.partida.terminada) {
+        if (this.partida.terminada || this.pensando) {
             return;
         }
 
@@ -391,6 +517,8 @@ export default class TableroUI {
 
     private aceptarTablas(): void {
         this.dialogoTablas.close();
+        this.turnoIAProgramado++;
+        this.pensando = false;
         if (this.partida.acordarTablas()) {
             this.actualizar();
             this.detenerReloj();
@@ -446,6 +574,7 @@ export default class TableroUI {
         this.aplicarEstado();
         this.actualizarControles();
         this.actualizarTurno();
+        this.actualizarJugadores();
         this.actualizarHistorial();
         this.actualizarCapturas();
         this.actualizarNota();
@@ -493,9 +622,9 @@ export default class TableroUI {
     private actualizarControles(): void {
         const terminada = this.partida.terminada;
 
-        this.botonDeshacer.disabled = terminada || this.partida.historial.length === 0;
-        this.botonRendirse.disabled = terminada;
-        this.botonTablas.disabled = terminada;
+        this.botonDeshacer.disabled = terminada || this.partida.historial.length === 0 || this.pensando;
+        this.botonRendirse.disabled = terminada || this.pensando;
+        this.botonTablas.disabled = terminada || this.pensando;
     }
 
     private actualizarTurno(): void {
@@ -505,8 +634,25 @@ export default class TableroUI {
         }
 
         const turno = this.partida.turno === jugadores.blancas ? "Blancas" : "Negras";
+        if (this.pensando) {
+            this.turnoTexto.textContent = `Turno: ${turno} · Pensando...`;
+            return;
+        }
+
         const jaque = this.partida.resultado === "jaque" ? " · Jaque" : "";
         this.turnoTexto.textContent = `Turno: ${turno}${jaque}`;
+    }
+
+    private actualizarJugadores(): void {
+        if (this.modoOponente !== "computadora") {
+            this.subtituloBlancas.textContent = "Jugador";
+            this.subtituloNegras.textContent = "Jugador";
+            return;
+        }
+
+        const ladoCpu = this.ladoComputadora();
+        this.subtituloBlancas.textContent = ladoCpu === jugadores.blancas ? "Computadora" : "Tú";
+        this.subtituloNegras.textContent = ladoCpu === jugadores.negras ? "Computadora" : "Tú";
     }
 
     private textoFinCorto(fin: FinPartida): string {
@@ -631,6 +777,15 @@ export default class TableroUI {
         const historial = this.partida.historial;
 
         if (historial.length === 0) {
+            if (this.modoOponente === "computadora") {
+                const ladoCpu = this.ladoComputadora();
+                const lado = ladoCpu === jugadores.blancas ? "blancas" : "negras";
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Contra la computadora",
+                    texto: `Juegas con ${this.lado(this.ladoHumano)}. La computadora lleva las ${lado} y calcula 3 jugadas por delante.`
+                };
+            }
             return {
                 etiqueta: "APERTURA",
                 titulo: "El primer movimiento",
@@ -891,6 +1046,11 @@ export default class TableroUI {
         const sinReloj = this.selectPreset.value === "sin-reloj";
         this.inputTiempo.disabled = sinReloj;
         this.inputIncremento.disabled = sinReloj;
+    }
+
+    private actualizarOpcionesOponente(): void {
+        const esComputadora = this.selectOponente.value === "computadora";
+        this.campoLado.style.display = esComputadora ? "" : "none";
     }
 
     private iniciarTema(): void {

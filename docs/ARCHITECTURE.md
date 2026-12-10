@@ -73,6 +73,12 @@ Root `index.html` and `public/scripts/*.js` are legacy files from an earlier ver
 - **Rendering is intentionally full-board.** `render.ts` clears and repaints all 64 squares, avoiding special-case DOM bookkeeping for castling, en passant, and promotion.
 - **Browser and server code share one language but not one runtime.** `tsconfig.json` targets the browser with Bundler resolution; `tsconfig.server.json` targets CommonJS for `ts-node`.
 
+## Computer opponent
+
+The optional AI opponent lives in `src/ia.ts`. It is a pure engine (no DOM, no `Partida` mutation) that picks a move with negamax + alpha-beta (depth 3) over material/mobility scoring, reusing the existing move generation and board cloning.
+
+See [AI.md](AI.md) for the full engine documentation.
+
 ## Engine usage
 
 The core can be exercised without a browser:
