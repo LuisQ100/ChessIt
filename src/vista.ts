@@ -2,13 +2,125 @@ import Partida, { type FinPartida } from "./partida";
 import { getBoardSquares, getEventSquare, getSquare, requireElement } from "./dom";
 import { renderTablero } from "./render";
 import { jugadores, type Casilla, type Jugador, type Pieza } from "./domain/types";
+import type { Movimiento } from "./domain/movimiento";
 
 type Tema = "claro" | "oscuro";
+
+interface NotaAjedrez {
+    etiqueta: string;
+    titulo: string;
+    texto: string;
+}
+
+const NOMBRES_PIEZAS: Record<Pieza, string> = {
+    Peon: "Peón",
+    Torre: "Torre",
+    Caballo: "Caballo",
+    Alfil: "Alfil",
+    Reina: "Reina",
+    Rey: "Rey"
+};
+
+const LETRA_PIEZA: Record<Pieza, string> = {
+    Peon: "",
+    Torre: "T",
+    Caballo: "C",
+    Alfil: "A",
+    Reina: "D",
+    Rey: "R"
+};
+
+const APERTURAS: Array<{ secuencia: string[]; nota: NotaAjedrez }> = [
+    {
+        secuencia: ["e2–e4", "e7–e5", "g1–f3", "b8–c6", "f1–b5"],
+        nota: { etiqueta: "APERTURA", titulo: "Ruy López", texto: "Una de las aperturas más clásicas. Las blancas presionan el caballo que defiende el peón central y buscan ventaja a largo plazo." }
+    },
+    {
+        secuencia: ["e2–e4", "e7–e5", "g1–f3", "b8–c6", "f1–c4"],
+        nota: { etiqueta: "APERTURA", titulo: "Apertura Italiana", texto: "El alfil apunta a f7, el punto más vulnerable de las negras. Es una apertura natural para aprender desarrollo y ataque." }
+    },
+    {
+        secuencia: ["e2–e4", "c7–c5"],
+        nota: { etiqueta: "APERTURA", titulo: "Defensa Siciliana", texto: "Las negras responden al centro de forma asimétrica. Es una defensa ambiciosa que busca desequilibrar la partida desde el inicio." }
+    },
+    {
+        secuencia: ["e2–e4", "e7–e6"],
+        nota: { etiqueta: "APERTURA", titulo: "Defensa Francesa", texto: "Las negras ceden espacio a cambio de una estructura sólida. El peón de e6 prepara d5 para desafiar el centro blanco." }
+    },
+    {
+        secuencia: ["e2–e4", "c7–c6"],
+        nota: { etiqueta: "APERTURA", titulo: "Defensa Caro-Kann", texto: "Una defensa firme y paciente. Las negras preparan d5 sin bloquear el alfil de c8, buscando una posición sana." }
+    },
+    {
+        secuencia: ["d2–d4", "d7–d5", "c2–c4"],
+        nota: { etiqueta: "APERTURA", titulo: "Gambito de Dama", texto: "Las blancas ofrecen un peón lateral para ganar control del centro. El objetivo no es conservarlo, sino dominar el juego." }
+    },
+    {
+        secuencia: ["d2–d4", "g8–f6", "c2–c4", "g7–g6"],
+        nota: { etiqueta: "APERTURA", titulo: "Defensa India de Rey", texto: "Las negras permiten el centro blanco para atacarlo después con piezas y rupturas de peón. Es una lucha de planes opuestos." }
+    },
+    {
+        secuencia: ["d2–d4", "d7–d5", "g1–f3"],
+        nota: { etiqueta: "APERTURA", titulo: "Sistema Londres", texto: "Un esquema sólido y flexible. Las blancas desarrollan piezas con calma, apuntando a una estructura confiable antes de atacar." }
+    },
+    {
+        secuencia: ["c2–c4"],
+        nota: { etiqueta: "APERTURA", titulo: "Apertura Inglesa", texto: "Un comienzo de flanco que controla d5 desde lejos. La partida puede tomar caminos cerrados o muy dinámicos." }
+    },
+    {
+        secuencia: ["e2–e4", "e7–e5"],
+        nota: { etiqueta: "APERTURA", titulo: "Juego Abierto", texto: "Ambos peones centrales se enfrentan. Los juegos abiertos suelen traer desarrollo rápido y tácticas tempranas." }
+    },
+    {
+        secuencia: ["d2–d4", "d7–d5"],
+        nota: { etiqueta: "APERTURA", titulo: "Juego Cerrado", texto: "El centro queda más estable. Las maniobras lentas, la estructura de peones y los planes a largo plazo ganan protagonismo." }
+    },
+    {
+        secuencia: ["g1–f3"],
+        nota: { etiqueta: "APERTURA", titulo: "Apertura Réti", texto: "El caballo se desarrolla antes de definir el centro. Las blancas mantienen flexibilidad y pueden presionar desde los flancos." }
+    },
+    {
+        secuencia: ["e2–e4"],
+        nota: { etiqueta: "APERTURA", titulo: "Apertura de Rey", texto: "1.e4 ocupa el centro y abre líneas para la dama y el alfil. Es el inicio más popular y directo." }
+    },
+    {
+        secuencia: ["d2–d4"],
+        nota: { etiqueta: "APERTURA", titulo: "Apertura de Dama", texto: "1.d4 controla el centro con apoyo del peón de c2. Suele conducir a posiciones estratégicas y sólidas." }
+    }
+];
+
+const NOTAS_GENERALES: NotaAjedrez[] = [
+    { etiqueta: "MOVIMIENTO", titulo: "El caballo salta", texto: "El caballo es la única pieza que puede saltar sobre otras. Su movimiento en “L” lo hace peligroso en posiciones cerradas." },
+    { etiqueta: "FIGURA", titulo: "José Raúl Capablanca", texto: "Campeón mundial cubano (1921–1927), famoso por su claridad. Su estilo parecía simple, pero escondía una comprensión profunda." },
+    { etiqueta: "PARTIDA", titulo: "La Inmortal (1851)", texto: "Anderssen derrotó a Kieseritzky sacrificando piezas con brillantez. Es una joya de la era romántica del ajedrez." },
+    { etiqueta: "MOVIMIENTO", titulo: "El poder del alfil", texto: "El alfil domina diagonales completas. Una pareja de alfiles puede ser muy fuerte en posiciones abiertas." },
+    { etiqueta: "FIGURA", titulo: "Garry Kasparov", texto: "Campeón mundial de 1985 a 2000 y referente del ajedrez moderno. Su preparación y energía cambiaron la forma de competir." },
+    { etiqueta: "PARTIDA", titulo: "Kasparov vs. Deep Blue (1997)", texto: "La victoria de Deep Blue marcó un hito: por primera vez una máquina venció a un campeón mundial en un match." },
+    { etiqueta: "MOVIMIENTO", titulo: "La torre necesita columnas", texto: "Las torres brillan en columnas abiertas. Duplicarlas en una misma columna puede multiplicar la presión." },
+    { etiqueta: "FIGURA", titulo: "Bobby Fischer", texto: "Campeón mundial en 1972, llevó el ajedrez a la cultura popular. Su precisión y estudio del juego lo convirtieron en leyenda." },
+    { etiqueta: "PARTIDA", titulo: "Fischer vs. Spassky (1972)", texto: "El “match del siglo” en Reikiavik convirtió al ajedrez en un fenómeno global durante la Guerra Fría." },
+    { etiqueta: "MOVIMIENTO", titulo: "El peón decide finales", texto: "Cada peón define la estructura. Avanza solo hacia adelante, pero puede coronar y cambiar la partida por completo." },
+    { etiqueta: "FIGURA", titulo: "Judit Polgár", texto: "La jugadora más fuerte de la historia. Compitió en la élite mundial absoluta y venció a varios campeones del mundo." },
+    { etiqueta: "PARTIDA", titulo: "La Partida de la Ópera (1858)", texto: "Paul Morphy, en una logia de ópera en París, mostró cómo el desarrollo rápido y la iniciativa pueden decidir una partida." },
+    { etiqueta: "MOVIMIENTO", titulo: "El rey en el final", texto: "En el final, el rey deja de esconderse y se vuelve una pieza activa. Acercarlo al centro puede ser decisivo." },
+    { etiqueta: "FIGURA", titulo: "Magnus Carlsen", texto: "Campeón mundial desde 2013, conocido por exprimir ventajas mínimas. Demuestra que casi cualquier posición tiene vida." },
+    { etiqueta: "ESTRATEGIA", titulo: "Controla el centro", texto: "Las casillas d4, e4, d5 y e5 son el corazón del tablero. Quien las controla suele tener más movilidad y opciones." },
+    { etiqueta: "FIGURA", titulo: "Mijaíl Tal", texto: "El “Mago de Riga”, campeón mundial en 1960. Sus sacrificios creativos y ataques inesperados hicieron del riesgo un arte." },
+    { etiqueta: "MOVIMIENTO", titulo: "La dama: fuerza y cuidado", texto: "La dama combina torre y alfil, pero sacarla demasiado pronto puede exponerla. Su poder funciona mejor con apoyo." },
+    { etiqueta: "PARTIDA", titulo: "La Siempreviva (1852)", texto: "Anderssen creó otra obra maestra con sacrificios elegantes y un ataque final inolvidable. Una joya romántica." },
+    { etiqueta: "ESTRATEGIA", titulo: "Desarrolla tus piezas", texto: "Mover la misma pieza muchas veces en la apertura suele regalar tiempo. Desarrollar rápido y enrocar pone al rey a salvo." },
+    { etiqueta: "FIGURA", titulo: "Vera Menchik", texto: "Primera campeona mundial femenina (1927) y pionera en torneos de élite. Abrió camino en una época difícil para las mujeres en ajedrez." },
+    { etiqueta: "MOVIMIENTO", titulo: "El enroque", texto: "El enroque protege al rey y activa la torre en un solo movimiento. Es una de las jugadas más importantes para la seguridad." },
+    { etiqueta: "PARTIDA", titulo: "Una nueva era", texto: "Tras Deep Blue, motores y humanos empezaron a colaborar. Hoy el análisis por computadora forma parte del entrenamiento." },
+    { etiqueta: "ESTRATEGIA", titulo: "Piensa en planes", texto: "Un buen movimiento responde a una idea: mejorar una pieza, abrir una columna, crear debilidad o proteger al rey." },
+    { etiqueta: "FIGURA", titulo: "Paul Morphy", texto: "Genio del siglo XIX. Entendía el desarrollo y la iniciativa antes de que la teoría moderna existiera. Su juego aún se estudia." }
+];
 
 export default class TableroUI {
     private partida: Partida;
 
     private botonTema: HTMLButtonElement;
+    private textoTema: HTMLElement;
     private botonDeshacer: HTMLButtonElement;
     private botonReiniciar: HTMLButtonElement;
     private botonRendirse: HTMLButtonElement;
@@ -22,6 +134,13 @@ export default class TableroUI {
     private finTitulo: HTMLElement;
     private finTexto: HTMLElement;
     private tablasTexto: HTMLElement;
+    private turnoTexto: HTMLElement;
+    private historial: HTMLElement;
+    private capturasBlancas: HTMLElement;
+    private capturasNegras: HTMLElement;
+    private notaEtiqueta: HTMLElement;
+    private notaTitulo: HTMLElement;
+    private notaTexto: HTMLElement;
 
     private resolverPromocion?: (pieza?: Pieza) => void;
 
@@ -29,6 +148,7 @@ export default class TableroUI {
         this.partida = partida;
 
         this.botonTema = requireElement<HTMLButtonElement>("tema");
+        this.textoTema = requireElement<HTMLElement>("tema-texto");
         this.botonDeshacer = requireElement<HTMLButtonElement>("deshacer");
         this.botonReiniciar = requireElement<HTMLButtonElement>("reiniciar");
         this.botonRendirse = requireElement<HTMLButtonElement>("rendirse");
@@ -42,6 +162,13 @@ export default class TableroUI {
         this.finTitulo = requireElement<HTMLElement>("fin-titulo");
         this.finTexto = requireElement<HTMLElement>("fin-texto");
         this.tablasTexto = requireElement<HTMLElement>("tablas-texto");
+        this.turnoTexto = requireElement<HTMLElement>("turno-texto");
+        this.historial = requireElement<HTMLElement>("historial");
+        this.capturasBlancas = requireElement<HTMLElement>("capturas-blancas");
+        this.capturasNegras = requireElement<HTMLElement>("capturas-negras");
+        this.notaEtiqueta = requireElement<HTMLElement>("nota-etiqueta");
+        this.notaTitulo = requireElement<HTMLElement>("nota-titulo");
+        this.notaTexto = requireElement<HTMLElement>("nota-texto");
     }
 
     iniciar(): void {
@@ -206,7 +333,7 @@ export default class TableroUI {
             case "ahogado":
                 return ["Ahogado", "Tablas: el rey no tiene movimientos legales."];
             case "tablas":
-                return ["Tablas", "Material insuficiente."];
+                return ["Tablas", "La partida terminó en tablas."];
             case "rendicion":
                 return ["Rendición", `Se rindieron ${this.lado(fin.rendido)}. Ganaron ${this.lado(fin.ganador)}.`];
             case "tablas-acordadas":
@@ -228,6 +355,10 @@ export default class TableroUI {
         renderTablero(this.partida.tablero);
         this.aplicarEstado();
         this.actualizarControles();
+        this.actualizarTurno();
+        this.actualizarHistorial();
+        this.actualizarCapturas();
+        this.actualizarNota();
     }
 
     private aplicarEstado(): void {
@@ -276,6 +407,246 @@ export default class TableroUI {
         this.botonTablas.disabled = terminada;
     }
 
+    private actualizarTurno(): void {
+        if (this.partida.terminada && this.partida.fin) {
+            this.turnoTexto.textContent = this.textoFinCorto(this.partida.fin);
+            return;
+        }
+
+        const turno = this.partida.turno === jugadores.blancas ? "Blancas" : "Negras";
+        const jaque = this.partida.resultado === "jaque" ? " · Jaque" : "";
+        this.turnoTexto.textContent = `Turno: ${turno}${jaque}`;
+    }
+
+    private textoFinCorto(fin: FinPartida): string {
+        switch (fin.motivo) {
+            case "mate":
+                return `Jaque mate · Ganaron ${fin.ganador === jugadores.blancas ? "las blancas" : "las negras"}`;
+            case "ahogado":
+                return "Tablas por ahogado";
+            case "tablas":
+                return "Partida en tablas";
+            case "rendicion":
+                return `Rendición · Ganaron ${fin.ganador === jugadores.blancas ? "las blancas" : "las negras"}`;
+            case "tablas-acordadas":
+                return "Tablas acordadas";
+        }
+    }
+
+    private actualizarHistorial(): void {
+        const movimientos = this.partida.historial;
+        if (movimientos.length === 0) {
+            this.historial.innerHTML = '<p class="panel__historial-vacio">La partida está por comenzar.</p>';
+            return;
+        }
+
+        const filas: string[] = [];
+        for (let i = 0; i < movimientos.length; i += 2) {
+            const numero = Math.floor(i / 2) + 1;
+            const blanca = this.notacion(movimientos[i]);
+            const negra = movimientos[i + 1] ? this.notacion(movimientos[i + 1]) : "";
+            const ultimaBlanca = i === movimientos.length - 1;
+            const ultimaNegra = i + 1 === movimientos.length - 1;
+
+            filas.push(
+                '<li class="panel__historial-item">' +
+                    '<span class="panel__historial-numero">' + numero + '.</span>' +
+                    '<span class="panel__historial-jugada' + (ultimaBlanca ? ' panel__historial-jugada--ultima' : '') + '">' + blanca + '</span>' +
+                    '<span class="panel__historial-jugada' + (ultimaNegra ? ' panel__historial-jugada--ultima' : '') + '">' + negra + '</span>' +
+                '</li>'
+            );
+        }
+
+        this.historial.innerHTML = '<ol class="panel__historial-lista">' + filas.join("") + '</ol>';
+        this.historial.scrollTop = this.historial.scrollHeight;
+    }
+
+    private notacion(movimiento: Movimiento): string {
+        if (movimiento.enroque === "corto") {
+            return "O-O";
+        }
+        if (movimiento.enroque === "largo") {
+            return "O-O-O";
+        }
+
+        const promo = movimiento.promocion ? "=" + LETRA_PIEZA[movimiento.promocion] : "";
+        return movimiento.desde + "–" + movimiento.hasta + promo;
+    }
+
+    private actualizarCapturas(): void {
+        const capturadas = this.calcularCapturas();
+        this.renderCapturas(this.capturasBlancas, capturadas[jugadores.blancas], jugadores.blancas);
+        this.renderCapturas(this.capturasNegras, capturadas[jugadores.negras], jugadores.negras);
+    }
+
+    private calcularCapturas(): Record<Jugador, Pieza[]> {
+        const inicial: Record<Pieza, number> = {
+            Peon: 8,
+            Caballo: 2,
+            Alfil: 2,
+            Torre: 2,
+            Reina: 1,
+            Rey: 1
+        };
+
+        const restantes: Record<Jugador, Record<Pieza, number>> = {
+            [jugadores.blancas]: { ...inicial },
+            [jugadores.negras]: { ...inicial }
+        };
+
+        this.partida.tablero.piezas().forEach(({ pieza }) => {
+            restantes[pieza.jugador][pieza.tipo] = Math.max(0, restantes[pieza.jugador][pieza.tipo] - 1);
+        });
+
+        const orden: Pieza[] = ["Reina", "Torre", "Alfil", "Caballo", "Peon"];
+
+        const resultado: Record<Jugador, Pieza[]> = {
+            [jugadores.blancas]: [],
+            [jugadores.negras]: []
+        };
+
+        (Object.values(jugadores) as Jugador[]).forEach((jugador) => {
+            orden.forEach((tipo) => {
+                for (let i = 0; i < restantes[jugador][tipo]; i++) {
+                    resultado[jugador].push(tipo);
+                }
+            });
+        });
+
+        return resultado;
+    }
+
+    private renderCapturas(contenedor: HTMLElement, piezas: Pieza[], jugador: Jugador): void {
+        if (piezas.length === 0) {
+            contenedor.innerHTML = '<span class="panel__capturas-vacio">—</span>';
+            return;
+        }
+
+        contenedor.innerHTML = piezas.map((tipo) =>
+            '<span class="pieza panel__captura" data-pieza="' + tipo + '" data-jugador="' + jugador + '" aria-label="' + NOMBRES_PIEZAS[tipo] + '" title="' + NOMBRES_PIEZAS[tipo] + '"></span>'
+        ).join("");
+    }
+
+    private actualizarNota(): void {
+        const nota = this.obtenerNota();
+        this.notaEtiqueta.textContent = nota.etiqueta;
+        this.notaTitulo.textContent = nota.titulo;
+        this.notaTexto.textContent = nota.texto;
+    }
+
+    private obtenerNota(): NotaAjedrez {
+        const historial = this.partida.historial;
+
+        if (historial.length === 0) {
+            return {
+                etiqueta: "APERTURA",
+                titulo: "El primer movimiento",
+                texto: "Las blancas abren la partida. Controlar el centro con peones o piezas da espacio y libertad para el resto del juego."
+            };
+        }
+
+        const ultimo = historial[historial.length - 1];
+
+        if (this.partida.terminada && this.partida.fin) {
+            return this.notaFinal(this.partida.fin);
+        }
+
+        if (ultimo.promocion) {
+            return {
+                etiqueta: "MOVIMIENTO",
+                titulo: "Promoción",
+                texto: "Un peón llegó al otro extremo del tablero y se transformó en una pieza mayor. La promoción puede decidir la partida."
+            };
+        }
+
+        if (ultimo.enroque) {
+            return {
+                etiqueta: "MOVIMIENTO",
+                titulo: "Enroque",
+                texto: "El rey se pone a salvo y la torre entra en juego. Es una jugada clave para conectar piezas y proteger al monarca."
+            };
+        }
+
+        if (ultimo.alPaso) {
+            return {
+                etiqueta: "MOVIMIENTO",
+                titulo: "Captura al paso",
+                texto: "Una regla especial: cuando un peón avanza dos casillas, el rival puede capturarlo como si hubiera avanzado solo una, pero solo en el momento siguiente."
+            };
+        }
+
+        if (this.partida.resultado === "jaque") {
+            return {
+                etiqueta: "TACTICA",
+                titulo: "Jaque",
+                texto: "El rey está bajo amenaza. La respuesta debe ser inmediata: mover el rey, bloquear el ataque o capturar la pieza que da jaque."
+            };
+        }
+
+        const secuencia = historial.map((movimiento) => this.notacion(movimiento));
+        const apertura = this.aperturaActual(secuencia);
+        if (apertura && historial.length <= 10) {
+            return apertura;
+        }
+
+        const indice = (historial.length - 1) % NOTAS_GENERALES.length;
+        return NOTAS_GENERALES[indice];
+    }
+
+    private aperturaActual(secuencia: string[]): NotaAjedrez | null {
+        let mejor: NotaAjedrez | null = null;
+        let mejorLongitud = 0;
+
+        for (const apertura of APERTURAS) {
+            if (apertura.secuencia.length > secuencia.length) {
+                continue;
+            }
+
+            const coincide = apertura.secuencia.every((movimiento, i) => movimiento === secuencia[i]);
+            if (coincide && apertura.secuencia.length > mejorLongitud) {
+                mejor = apertura.nota;
+                mejorLongitud = apertura.secuencia.length;
+            }
+        }
+
+        return mejor;
+    }
+
+    private notaFinal(fin: FinPartida): NotaAjedrez {
+        switch (fin.motivo) {
+            case "mate":
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Jaque mate",
+                    texto: "El rey está atacado y no tiene escapatoria. El mate es el objetivo final del ajedrez: toda la partida conduce a este momento."
+                };
+            case "ahogado":
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Rey ahogado",
+                    texto: "El jugador no tiene movimientos legales, pero su rey no está en jaque. Es una tabla sorprendente que salva muchas partidas."
+                };
+            case "tablas":
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Tablas",
+                    texto: "La partida termina en equilibrio. En ajedrez, una posición igualada puede ser tan instructiva como una victoria."
+                };
+            case "rendicion":
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Una decisión difícil",
+                    texto: "Rendirse no es falta de valor: reconocer una posición perdida también forma parte del juego y del respeto al rival."
+                };
+            case "tablas-acordadas":
+                return {
+                    etiqueta: "PARTIDA",
+                    titulo: "Tablas acordadas",
+                    texto: "Ambos jugadores reconocen el equilibrio. Acordar tablas es un desenlace común entre posiciones donde ninguno puede progresar."
+                };
+        }
+    }
+
     private iniciarTema(): void {
         let guardado: string | null = null;
         try {
@@ -298,7 +669,9 @@ export default class TableroUI {
 
     private aplicarTema(tema: Tema): void {
         document.documentElement.dataset.tema = tema;
-        this.botonTema.textContent = tema === "oscuro" ? "Claro" : "Oscuro";
+        this.textoTema.textContent = tema === "oscuro" ? "Claro" : "Oscuro";
+        this.botonTema.setAttribute("aria-pressed", String(tema === "oscuro"));
+        this.botonTema.setAttribute("aria-label", tema === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
 
         try {
             localStorage.setItem("chessit-tema", tema);

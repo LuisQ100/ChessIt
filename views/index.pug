@@ -4,62 +4,172 @@ html(lang='es' data-tablero='clasico')
         meta(charset='utf-8')
         meta(name='viewport' content='width=device-width, initial-scale=1')
         title Chessito
+        link(rel='icon' href='/favicon.svg' type='image/svg+xml')
+        link(rel='preconnect' href='https://fonts.googleapis.com')
+        link(rel='preconnect' href='https://fonts.gstatic.com' crossorigin)
+        link(rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap')
         link(rel="stylesheet", href="/src/estilos/style.css")
     body
+        a.saltar-contenido(href='#contenido-principal') Saltar al tablero
+
         header.barra
-            h1.barra__titulo Chessito
-            button#tema.boton(type='button') Oscuro
-        main.aplicacion
-            section.tablero-contenedor
-                div#tablero.tablero
-                    each row in [8,7,6,5,4,3,2,1]
-                        each col,index in ['a','b','c','d','e','f','g','h']
-                            -var esClara = (row + index) % 2 === 0;
-                            div(id=col+row class=['casilla', esClara ? 'casilla--clara' : 'casilla--oscura'] data-fila=row data-columna=col)
-                                if index === 0
-                                    span.coordenada.coordenada--fila= row
-                                if row === 1
-                                    span.coordenada.coordenada--columna= col
-                div.controles
-                    button#deshacer.boton(type='button') Deshacer
-                    button#reiniciar.boton(type='button') Reiniciar
-                    button#rendirse.boton.boton--peligro(type='button') Rendirse
-                    button#tablas.boton(type='button') Ofrecer tablas
+            .barra__marca
+                span.barra__emblema(aria-hidden='true')
+                    svg(width='28' height='28' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg')
+                        path(d='M19 22H5v-2h14v2M17 8.5c0 1.3-.84 2.4-2 2.82V13h2v2h-3v2h-4v-2H7v-2h2v-1.68A3 3 0 0 1 7 8.5V7h2V5h2V3h2v2h2v2h2v1.5m-2 0V9H9v-.5a1.5 1.5 0 1 0 3 0V8h0V9h0v-.5a1.5 1.5 0 1 0 3 0Z' fill='currentColor')
+                span.barra__nombre Chessito
+
+            span.barra__separador(aria-hidden='true')
+
+            nav.barra__navegacion(aria-label='Principal')
+                a.barra__enlace.barra__enlace--activo(href='#' aria-current='page') Partida
+
+            button#tema.barra__tema(type='button' aria-label='Cambiar tema' aria-pressed='false')
+                span.barra__tema-icono(aria-hidden='true')
+                    svg.barra__icono-luna(width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round')
+                        path(d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z')
+                    svg.barra__icono-sol(width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round')
+                        circle(cx='12' cy='12' r='4')
+                        path(d='M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41')
+                span#tema-texto.barra__tema-texto Oscuro
+
+        main#contenido-principal.aplicacion
+            .aplicacion__cuadricula
+                section.aplicacion__editorial(aria-label='Introducción y notas de ajedrez')
+                    p.aplicacion__etiqueta  CHESSITO · PARTIDAS DE AJEDREZ
+                    h2.aplicacion__titulo
+                        | Sobre
+                        br
+                        | el tablero.
+                    span.aplicacion__linea(aria-hidden='true')
+
+                    article#nota-ajedrez.nota-ajedrez(aria-live='polite')
+                        p#nota-etiqueta.nota-ajedrez__etiqueta APERTURA
+                        h3#nota-titulo.nota-ajedrez__titulo El primer movimiento
+                        p#nota-texto.nota-ajedrez__texto Las blancas abren la partida. Controlar el centro con peones o piezas da espacio y libertad para el resto del juego.
+
+                section.aplicacion__tablero(aria-label='Tablero de ajedrez')
+                    .tablero-marco
+                        div#tablero.tablero(aria-label='Tablero' role='grid')
+                            each row in [8,7,6,5,4,3,2,1]
+                                each col,index in ['a','b','c','d','e','f','g','h']
+                                    -var esClara = (row + index) % 2 === 0;
+                                    div(id=col+row class=['casilla', esClara ? 'casilla--clara' : 'casilla--oscura'] data-fila=row data-columna=col role='gridcell' aria-label=col+row)
+                                        if index === 0
+                                            span.coordenada.coordenada--fila= row
+                                        if row === 1
+                                            span.coordenada.coordenada--columna= col
+
+                aside.aplicacion__lateral.panel(aria-label='Información de la partida')
+                    .panel__seccion.panel__seccion--jugadores
+                        p.panel__etiqueta JUGADORES
+                        .panel__jugador
+                            .panel__jugador-identidad
+                                span.panel__emblema.panel__emblema--claro(aria-hidden='true')
+                                    span.pieza.pieza--emblema(data-pieza='Rey' data-jugador='0')
+                                .panel__jugador-texto
+                                    span.panel__nombre Blancas
+                                    span.panel__subtitulo Tú
+                            span#reloj-blancas.panel__reloj(aria-label='Tiempo blancas') 10:00
+                        .panel__jugador
+                            .panel__jugador-identidad
+                                span.panel__emblema.panel__emblema--oscuro(aria-hidden='true')
+                                    span.pieza.pieza--emblema(data-pieza='Rey' data-jugador='1')
+                                .panel__jugador-texto
+                                    span.panel__nombre Negras
+                                    span.panel__subtitulo Oponente
+                            span#reloj-negras.panel__reloj(aria-label='Tiempo negras') 10:00
+
+                    .panel__seccion.panel__seccion--turno
+                        .panel__turno(aria-live='polite')
+                            span.panel__turno-indicador(aria-hidden='true')
+                            span#turno-texto.panel__turno-texto Turno: Blancas
+
+                    .panel__seccion.panel__seccion--historial
+                        p.panel__etiqueta HISTORIAL DE MOVIMIENTOS
+                        #historial.panel__historial(aria-live='polite' aria-label='Historial de movimientos')
+                            p.panel__historial-vacio La partida está por comenzar.
+
+                    .panel__seccion.panel__seccion--capturas
+                        p.panel__etiqueta PIEZAS CAPTURADAS
+                        .panel__capturas
+                            .panel__capturas-fila
+                                span.panel__capturas-nombre Blancas
+                                #capturas-blancas.panel__capturas-lista(aria-label='Piezas blancas capturadas')
+                            .panel__capturas-fila
+                                span.panel__capturas-nombre Negras
+                                #capturas-negras.panel__capturas-lista(aria-label='Piezas negras capturadas')
+
+                    .panel__seccion.panel__seccion--controles
+                        p.panel__etiqueta CONTROLES
+                        .controles
+                            button#deshacer.boton.boton--control(type='button' aria-label='Deshacer' title='Deshacer')
+                                span.boton__icono(aria-hidden='true')
+                                    svg(width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round')
+                                        path(d='M3 7v6h6')
+                                        path(d='M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13')
+                                span.visualmente-oculto Deshacer
+                            button#reiniciar.boton.boton--control(type='button' aria-label='Reiniciar' title='Reiniciar')
+                                span.boton__icono(aria-hidden='true')
+                                    svg(width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round')
+                                        path(d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8')
+                                        path(d='M3 3v5h5')
+                                span.visualmente-oculto Reiniciar
+                            button#tablas.boton.boton--control(type='button' aria-label='Ofrecer tablas' title='Ofrecer tablas')
+                                span.boton__icono(aria-hidden='true')
+                                    svg(width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round')
+                                        path(d='m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z')
+                                        path(d='m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z')
+                                        path(d='M7 21h10')
+                                        path(d='M12 3v18')
+                                        path(d='M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2')
+                                span.visualmente-oculto Tablas
+                            button#rendirse.boton.boton--control.boton--peligro(type='button' aria-label='Rendirse' title='Rendirse')
+                                span.boton__icono(aria-hidden='true')
+                                    svg(width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round')
+                                        path(d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z')
+                                        line(x1='4' x2='4' y1='22' y2='15')
+                                span.visualmente-oculto Rendirse
+
         dialog#dialogo-promocion.dialogo
             h2.dialogo__titulo Promocionar peón
-            p.dialogo__texto Elige la pieza:
+            p.dialogo__texto Elige la pieza a la que deseas promocionar.
             div.promocion
                 button.promocion__opcion(type='button' data-pieza='Reina')
-                    span.promocion__icono ♛
+                    span.promocion__icono.pieza(data-pieza='Reina' data-jugador='0' aria-hidden='true')
                     span Reina
                 button.promocion__opcion(type='button' data-pieza='Torre')
-                    span.promocion__icono ♜
+                    span.promocion__icono.pieza(data-pieza='Torre' data-jugador='0' aria-hidden='true')
                     span Torre
                 button.promocion__opcion(type='button' data-pieza='Alfil')
-                    span.promocion__icono ♝
+                    span.promocion__icono.pieza(data-pieza='Alfil' data-jugador='0' aria-hidden='true')
                     span Alfil
                 button.promocion__opcion(type='button' data-pieza='Caballo')
-                    span.promocion__icono ♞
+                    span.promocion__icono.pieza(data-pieza='Caballo' data-jugador='0' aria-hidden='true')
                     span Caballo
             div.dialogo__acciones
                 button#promocion-cancelar.boton(type='button') Cancelar
+
         dialog#dialogo-fin.dialogo
             h2#fin-titulo.dialogo__titulo
             p#fin-texto.dialogo__texto
             div.dialogo__acciones
-                button#fin-reiniciar.boton.boton--primario(type='button') Reiniciar
+                button#fin-reiniciar.boton.boton--primario(type='button') Nueva partida
                 button#fin-cerrar.boton(type='button') Cerrar
+
         dialog#dialogo-rendicion.dialogo
             h2.dialogo__titulo Rendirse
-            p.dialogo__texto ¿Seguro que quieres rendirte?
+            p.dialogo__texto ¿Seguro que quieres rendirte? La partida se dará por perdida.
             div.dialogo__acciones
                 button#rendicion-cancelar.boton(type='button') Cancelar
                 button#rendicion-confirmar.boton.boton--peligro(type='button') Rendirse
+
         dialog#dialogo-tablas.dialogo
             h2.dialogo__titulo Oferta de tablas
             p#tablas-texto.dialogo__texto
             div.dialogo__acciones
                 button#tablas-rechazar.boton(type='button') Rechazar
                 button#tablas-aceptar.boton.boton--primario(type='button') Aceptar
+
         script(type="module" src="/@vite/client")
         script(type="module" src="/src/main.ts")

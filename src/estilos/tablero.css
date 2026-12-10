@@ -1,20 +1,24 @@
-.tablero-contenedor {
-    display: flex;
-    flex-direction: column;
-    gap: var(--esp-4);
-    width: min(92vw, 70vh, var(--tablero-max));
+/* =========================================
+   TABLERO
+========================================= */
+
+.tablero-marco {
+    width: min(100%, 720px);
+    padding: 10px;
+    background: var(--color-marco);
+    border: 2px solid var(--color-marco-borde);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(32, 40, 50, 0.14);
 }
 
 .tablero {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(8, 1fr);
-    aspect-ratio: 1 / 1;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
     width: 100%;
+    aspect-ratio: 1 / 1;
+    border: 1px solid rgba(32, 40, 50, 0.55);
     overflow: hidden;
-    border: 1px solid var(--tablero-borde);
-    border-radius: var(--radio-md);
-    box-shadow: var(--sombra-md);
     user-select: none;
     touch-action: manipulation;
 }
@@ -24,70 +28,150 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-position: center;
+    min-width: 0;
     background-repeat: no-repeat;
-    background-size: contain;
+    background-position: center;
+    background-size: 80%;
     cursor: pointer;
-    transition: box-shadow var(--dur-rapida) var(--easing);
+}
+
+.casilla::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-resaltado);
+    background: transparent;
+    pointer-events: none;
+    transition: background-color var(--dur-rapida) var(--easing), box-shadow var(--dur-rapida) var(--easing);
+}
+
+.casilla:hover::before {
+    background: var(--color-casilla-hover);
 }
 
 .casilla--clara {
-    background-color: var(--tablero-clara);
+    background-color: var(--color-casilla-clara);
 }
 
 .casilla--oscura {
-    background-color: var(--tablero-oscura);
+    background-color: var(--color-casilla-oscura);
 }
 
+/* Coordenadas */
 .coordenada {
     position: absolute;
-    z-index: var(--z-resaltado);
-    font-size: clamp(.5rem, 1.4vmin, .7rem);
-    font-weight: var(--peso-medio);
+    z-index: var(--z-coordenada);
+    font-size: clamp(0.62rem, 1.15vw, 0.86rem);
+    font-weight: var(--peso-fuerte);
+    font-variant-numeric: tabular-nums;
     line-height: 1;
-    color: var(--tablero-coordenada);
     pointer-events: none;
 }
 
+.casilla--clara .coordenada {
+    color: #7A848D;
+}
+
+.casilla--oscura .coordenada {
+    color: rgba(245, 241, 232, 0.86);
+}
+
 .coordenada--fila {
-    top: 2px;
-    left: 3px;
+    top: 6px;
+    left: 6px;
 }
 
 .coordenada--columna {
-    right: 3px;
-    bottom: 2px;
+    right: 6px;
+    bottom: 6px;
 }
 
-/* Estados del tablero */
-.casilla--ultimo {
-    box-shadow: inset 0 0 0 999px var(--resaltado-ultimo);
+/* Estados */
+.casilla--ultimo::before {
+    background: var(--color-ultimo-movimiento);
 }
 
-.casilla--seleccionada {
-    box-shadow: inset 0 0 0 999px var(--resaltado-seleccion);
+.casilla--seleccionada::before {
+    background: var(--color-seleccion);
+    box-shadow: inset 0 0 0 3px rgba(36, 55, 70, 0.35);
 }
 
-.casilla--jaque {
-    box-shadow: inset 0 0 0 999px var(--resaltado-jaque);
+.casilla--jaque::before {
+    background: var(--color-jaque);
+    box-shadow: inset 0 0 0 3px rgba(129, 75, 80, 0.35);
 }
 
+/* Destinos */
 .casilla--destino::after,
 .casilla--captura::after {
     content: "";
     position: absolute;
-    z-index: var(--z-resaltado);
-    border-radius: var(--radio-full);
+    z-index: 4;
     pointer-events: none;
 }
 
 .casilla--destino::after {
     width: 26%;
     height: 26%;
-    background: var(--resaltado-destino);
+    border-radius: 50%;
+    background: var(--color-destino);
+    box-shadow: 0 0 0 1px rgba(32, 40, 50, 0.08);
+}
+
+.casilla--oscura.casilla--destino::after {
+    background: rgba(245, 241, 232, 0.58);
 }
 
 .casilla--captura::after {
     inset: 6%;
-    border: clamp(3px, .6vmin, 6px) solid var(--resaltado-captura);
+    border-radius: 999px;
+    border: 5px solid var(--color-captura);
+    background: transparent;
+}
+
+.casilla--captura:hover::before {
+    background: rgba(129, 75, 80, 0.08);
+}
+
+@media (max-width: 980px) {
+    .tablero-marco {
+        width: min(100%, 760px);
+    }
+}
+
+@media (max-width: 720px) {
+    .tablero-marco {
+        padding: 7px;
+        border-width: 1px;
+    }
+
+    .coordenada--fila {
+        top: 4px;
+        left: 4px;
+    }
+
+    .coordenada--columna {
+        right: 4px;
+        bottom: 4px;
+    }
+
+    .casilla--captura::after {
+        border-width: 4px;
+    }
+}
+
+/* Piezas en tablero */
+.pieza--tablero {
+    position: relative;
+    z-index: 2;
+    font-size: clamp(2rem, 5.2vw, 3.4rem);
+    line-height: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgba(32, 40, 50, 0.18));
+}
+
+@media (max-width: 720px) {
+    .pieza--tablero {
+        font-size: clamp(1.8rem, 9vw, 3rem);
+    }
 }

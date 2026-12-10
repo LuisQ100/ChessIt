@@ -1,120 +1,124 @@
+/* =========================================
+   TOKENS — MIDNIGHT & PARCHMENT
+========================================= */
+
 :root {
     color-scheme: light;
 
-    /* Tablero: tema clásico */
-    --tablero-clara: #eeeed2;
-    --tablero-oscura: #769656;
-    --tablero-borde: #4f6538;
-    --tablero-coordenada: rgba(0, 0, 0, .55);
+    /* Superficies */
+    --color-fondo: #E8E1D2;
+    --color-superficie: #F5F1E8;
+    --color-superficie-secundaria: #EDE7DA;
 
-    /* Resaltados: translúcidos para verse en casilla clara y oscura */
-    --resaltado-seleccion: rgba(255, 215, 0, .45);
-    --resaltado-destino: rgba(20, 85, 30, .35);
-    --resaltado-captura: rgba(200, 40, 40, .35);
-    --resaltado-ultimo: rgba(255, 215, 0, .25);
-    --resaltado-jaque: rgba(220, 30, 30, .45);
+    /* Identidad */
+    --color-primario: #202832;
+    --color-primario-profundo: #243746;
+    --color-primario-hover: #344653;
 
-    /* Superficies y texto */
-    --fondo: #f5f6f8;
-    --superficie: #ffffff;
-    --superficie-elevada: #ffffff;
-    --borde: #d8dce3;
-    --texto: #1b1f24;
-    --texto-suave: #5c6670;
-    --texto-inverso: #ffffff;
-    --superposicion: rgba(15, 23, 42, .45);
+    --color-acento: #647985;
+    --color-acento-claro: #A8B5B5;
 
-    /* Acento y estados */
-    --acento: #2f6f45;
-    --acento-hover: #265738;
-    --exito: #2e7d32;
-    --aviso: #b26a00;
-    --peligro: #c62828;
+    /* Texto */
+    --color-texto: #243342;
+    --color-texto-secundario: #68717A;
 
-    /* Tipografía: solo fuentes del sistema */
-    --fuente-base: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --texto-xs: .75rem;
-    --texto-sm: .875rem;
-    --texto-md: 1rem;
-    --texto-lg: 1.25rem;
-    --texto-xl: 1.75rem;
+    /* Líneas y estados */
+    --color-borde: #C9C5BA;
+    --color-peligro: #814B50;
+    --color-peligro-hover: #6E3F44;
+    --color-peligro-texto: #F5F1E8;
+
+    /* Tablero */
+    --color-casilla-clara: #E8E1D2;
+    --color-casilla-oscura: #647985;
+    --color-marco: #243746;
+    --color-marco-borde: #202832;
+
+    --color-seleccion: rgba(184, 151, 84, 0.48);
+    --color-ultimo-movimiento: rgba(184, 151, 84, 0.32);
+    --color-jaque: rgba(129, 75, 80, 0.55);
+
+    --color-casilla-hover: rgba(245, 241, 232, 0.14);
+    --color-destino: rgba(245, 241, 232, 0.72);
+    --color-captura: rgba(129, 75, 80, 0.72);
+
+    /* Piezas (glifos UI) */
+    --color-pieza-blanca: #F5F1E8;
+    --color-pieza-blanca-borde: #202832;
+    --color-pieza-negra: #202832;
+    --color-pieza-negra-borde: rgba(245, 241, 232, 0.35);
+
+    /* Geometría */
+    --radio-base: 5px;
+    --radio-panel: 7px;
+    --sombra-suave: 0 2px 8px rgba(32, 40, 50, 0.07);
+
+    /* Tipografía */
+    --fuente-editorial: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+    --fuente-interfaz: 'Inter', 'Source Sans 3', Arial, sans-serif;
+    --fuente-piezas: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', serif;
+
+    --texto-xs: 0.6875rem;
+    --texto-sm: 0.8125rem;
+    --texto-md: 0.9375rem;
+    --texto-lg: 1.0625rem;
+
     --peso-normal: 400;
-    --peso-medio: 600;
-    --peso-fuerte: 700;
-    --linea-compacta: 1.2;
-    --linea-normal: 1.5;
+    --peso-medio: 500;
+    --peso-fuerte: 600;
+    --peso-titulo: 700;
 
-    /* Espaciado: base 4px */
-    --esp-1: .25rem;
-    --esp-2: .5rem;
-    --esp-3: .75rem;
-    --esp-4: 1rem;
-    --esp-5: 1.5rem;
-    --esp-6: 2rem;
-    --esp-8: 3rem;
+    /* Espaciado */
+    --esp-1: 4px;
+    --esp-2: 8px;
+    --esp-3: 12px;
+    --esp-4: 16px;
+    --esp-5: 24px;
+    --esp-6: 32px;
+    --esp-7: 48px;
+    --esp-8: 64px;
 
-    /* Radios */
-    --radio-sm: 4px;
-    --radio-md: 8px;
-    --radio-lg: 12px;
-    --radio-full: 999px;
-
-    /* Sombras */
-    --sombra-sm: 0 1px 2px rgba(15, 23, 42, .08);
-    --sombra-md: 0 4px 12px rgba(15, 23, 42, .12);
-    --sombra-lg: 0 12px 32px rgba(15, 23, 42, .18);
-
-    /* Dimensiones */
-    --tablero-max: 44rem;
-    --barra-alto: 3.5rem;
+    /* Estructura */
+    --barra-alto: 104px;
+    --ancho-max: 1560px;
 
     /* Movimiento */
     --dur-rapida: 120ms;
     --dur-normal: 200ms;
-    --dur-lenta: 320ms;
-    --easing: cubic-bezier(.2, .8, .2, 1);
+    --easing: cubic-bezier(0.2, 0.65, 0.3, 1);
 
     /* Capas */
-    --z-tablero: 0;
     --z-resaltado: 1;
-    --z-piezas: 2;
-    --z-controles: 10;
+    --z-coordenada: 3;
     --z-dialogo: 100;
 }
 
-[data-tema="oscuro"] {
+html[data-tema="oscuro"] {
     color-scheme: dark;
 
-    --fondo: #12161b;
-    --superficie: #1b2129;
-    --superficie-elevada: #232b34;
-    --borde: #333d48;
-    --texto: #eef2f6;
-    --texto-suave: #9aa6b2;
-    --superposicion: rgba(0, 0, 0, .65);
+    --color-fondo: #202832;
+    --color-superficie: #243746;
+    --color-superficie-secundaria: #2B3D4B;
 
-    --acento: #5aa777;
-    --acento-hover: #74bd8e;
-    --exito: #66bb6a;
-    --aviso: #e0a040;
-    --peligro: #ef5350;
+    --color-primario: #F5F1E8;
+    --color-primario-profundo: #182028;
+    --color-primario-hover: #D9D2C3;
 
-    --sombra-sm: 0 1px 2px rgba(0, 0, 0, .4);
-    --sombra-md: 0 4px 12px rgba(0, 0, 0, .45);
-    --sombra-lg: 0 12px 32px rgba(0, 0, 0, .55);
-}
+    --color-acento: #82939B;
+    --color-acento-claro: #A8B5B5;
 
-/* Temas de tablero: solo cambian los tokens del tablero. */
-[data-tablero="madera"] {
-    --tablero-clara: #f0d9b5;
-    --tablero-oscura: #b58863;
-    --tablero-borde: #7a5a3a;
-    --tablero-coordenada: rgba(60, 40, 20, .6);
-}
+    --color-texto: #F5F1E8;
+    --color-texto-secundario: #A8B5B5;
 
-[data-tablero="azul"] {
-    --tablero-clara: #dee3e6;
-    --tablero-oscura: #8ca2ad;
-    --tablero-borde: #5b7280;
-    --tablero-coordenada: rgba(20, 40, 50, .6);
+    --color-borde: #3B4A56;
+    --color-peligro: #A45F65;
+    --color-peligro-hover: #B56B72;
+
+    --color-marco: #182028;
+    --color-marco-borde: #3B4A56;
+
+    --color-pieza-negra: #141A20;
+    --color-pieza-negra-borde: rgba(168, 181, 181, 0.65);
+
+    --sombra-suave: 0 2px 12px rgba(0, 0, 0, 0.24);
 }

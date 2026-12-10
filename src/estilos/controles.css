@@ -1,52 +1,158 @@
+/* =========================================
+   CONTROLES Y BOTONES
+========================================= */
+
 .controles {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--esp-2);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
 }
 
 .boton {
-    padding: var(--esp-2) var(--esp-4);
-    border: 1px solid var(--borde);
-    border-radius: var(--radio-md);
-    background: var(--superficie);
-    color: var(--texto);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid #8E99A1;
+    border-radius: 4px;
+    background: transparent;
+    color: #4F5E6A;
+    font-family: var(--fuente-interfaz);
+    font-size: 0.9rem;
     font-weight: var(--peso-medio);
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
+    user-select: none;
     transition:
         background-color var(--dur-rapida) var(--easing),
         border-color var(--dur-rapida) var(--easing),
+        color var(--dur-rapida) var(--easing),
         transform var(--dur-rapida) var(--easing);
 }
 
 .boton:hover:not(:disabled) {
-    border-color: var(--acento);
+    background: rgba(36, 55, 70, 0.05);
+    border-color: #6F7D87;
+    color: #243342;
 }
 
 .boton:active:not(:disabled) {
-    transform: translateY(1px);
+    background: rgba(36, 55, 70, 0.09);
+}
+
+.boton:focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
 }
 
 .boton:disabled {
-    opacity: .45;
+    opacity: 0.45;
     cursor: not-allowed;
 }
 
+.boton__icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+}
+
+.boton__icono svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+/* Controles de partida: cuadrados, icono centrado */
+.boton--control {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    min-height: 0;
+    padding: 0;
+    justify-self: center;
+    border-radius: 4px;
+}
+
+.boton--control .boton__icono {
+    width: 28px;
+    height: 28px;
+}
+
+.boton--control .boton__icono svg {
+    width: 26px;
+    height: 26px;
+}
+
 .boton--primario {
-    border-color: var(--acento);
-    background: var(--acento);
-    color: var(--texto-inverso);
+    background: var(--color-primario);
+    border-color: var(--color-primario);
+    color: #F5F1E8;
 }
 
 .boton--primario:hover:not(:disabled) {
-    background: var(--acento-hover);
-    border-color: var(--acento-hover);
+    background: #344653;
+    border-color: #344653;
+    color: #F5F1E8;
 }
 
 .boton--peligro {
-    color: var(--peligro);
+    background: transparent;
+    border-color: rgba(129, 75, 80, 0.55);
+    color: #7A454A;
 }
 
 .boton--peligro:hover:not(:disabled) {
-    border-color: var(--peligro);
+    background: var(--color-peligro);
+    border-color: var(--color-peligro);
+    color: var(--color-peligro-texto);
+}
+
+.boton--peligro:focus-visible {
+    outline-color: #A45F65;
+}
+
+html[data-tema="oscuro"] .boton {
+    border-color: #5E6D78;
+    color: #D4DADF;
+}
+
+html[data-tema="oscuro"] .boton:hover:not(:disabled) {
+    background: rgba(245, 241, 232, 0.06);
+    border-color: #8A98A2;
+    color: #F5F1E8;
+}
+
+html[data-tema="oscuro"] .boton--primario {
+    background: #E8E1D2;
+    border-color: #E8E1D2;
+    color: #202832;
+}
+
+html[data-tema="oscuro"] .boton--primario:hover:not(:disabled) {
+    background: #F5F1E8;
+    border-color: #F5F1E8;
+    color: #202832;
+}
+
+html[data-tema="oscuro"] .boton--peligro {
+    border-color: rgba(164, 95, 101, 0.7);
+    color: #D8A2A7;
+}
+
+html[data-tema="oscuro"] .boton--peligro:hover:not(:disabled) {
+    background: var(--color-peligro);
+    border-color: var(--color-peligro);
+    color: #F5F1E8;
+}
+
+@media (max-width: 520px) {
+    .controles {
+        gap: 10px;
+    }
 }

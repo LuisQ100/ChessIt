@@ -2,28 +2,9 @@ import { jugadores, type Jugador, type Pieza } from "./domain/types";
 import type Board from "./board";
 import { getBoardSquares, getSquare } from "./dom";
 
-const imagenes: Record<Jugador, Record<Pieza, string>> = {
-    [jugadores.blancas]: {
-        "Torre": "White R.ico",
-        "Caballo": "White N.ico",
-        "Alfil": "White B.ico",
-        "Rey": "White K.ico",
-        "Reina": "White Q.ico",
-        "Peon": "White P.ico"
-    },
-    [jugadores.negras]: {
-        "Torre": "Black R.ico",
-        "Caballo": "Black N.ico",
-        "Alfil": "Black B.ico",
-        "Rey": "Black K.ico",
-        "Reina": "Black Q.ico",
-        "Peon": "Black P.ico"
-    }
-};
-
 export function renderTablero(board: Board): void {
     getBoardSquares().forEach((square) => {
-        square.style.backgroundImage = "";
+        square.querySelectorAll(".pieza").forEach((pieza) => pieza.remove());
         square.removeAttribute("data-pieza");
         square.removeAttribute("data-jugador");
     });
@@ -34,7 +15,13 @@ export function renderTablero(board: Board): void {
             return;
         }
 
-        square.style.backgroundImage = 'url("' + 'img/' + imagenes[pieza.jugador][pieza.tipo] + '")';
+        const elemento = document.createElement("span");
+        elemento.className = "pieza pieza--tablero";
+        elemento.dataset.pieza = pieza.tipo;
+        elemento.dataset.jugador = String(pieza.jugador);
+        elemento.setAttribute("aria-hidden", "true");
+        square.appendChild(elemento);
+
         square.setAttribute("data-pieza", pieza.tipo);
         square.setAttribute("data-jugador", String(pieza.jugador));
     });
